@@ -293,10 +293,29 @@ export default function NoteWindowView({
   }, []);
 
   const returnToMain = useCallback(async () => {
-    const result = await flushSave();
+    // Every failure below used to end in a bare `return`, and the button handler
+    // does not await this promise: a rejected flush or an unclosable window was
+    // an unhandled rejection the user read as "the button does nothing". Any
+    // branch that leaves the window open now says why on the status bar.
+    let result: NoteSaveResult;
+    try {
+      result = await flushSave();
+    } catch (error) {
+      console.error("Failed to flush before returning to the main window:", error);
+      setIssue({
+        kind: "denied",
+        message: error instanceof Error ? error.message : String(error),
+      });
+      return;
+    }
     // Adding a file whose buffer never reached the source would index the old
     // text; keep the window open on any failed write.
-    if (result.status !== "ok") return;
+    if (result.status !== "ok") {
+      if (!issueRef.current) {
+        setIssue({ kind: "denied", message: result.message ?? "" });
+      }
+      return;
+    }
 
     try {
       if (isExternal) {
@@ -310,13 +329,25 @@ export default function NoteWindowView({
       await focusMainWindow();
     } catch (error) {
       console.error("Failed to hand the external note to the main window:", error);
+      setIssue({
+        kind: "denied",
+        message: error instanceof Error ? error.message : String(error),
+      });
       return;
     }
 
     // `destroy` rather than `close`: the close-requested handler would try to
     // flush again, and the write already happened above.
-    await getCurrentWindow().destroy().catch(() => undefined);
-  }, [filePath, flushSave, isExternal, noteId, title]);
+    try {
+      await getCurrentWindow().destroy();
+    } catch (error) {
+      console.error("Failed to close the note window:", error);
+      setIssue({
+        kind: "denied",
+        message: error instanceof Error ? error.message : String(error),
+      });
+    }
+  }, [filePath, flushSave, isExternal, noteId, setIssue, title]);
 
   // --------------------------------------------------------------- loading --
   useEffect(() => {
