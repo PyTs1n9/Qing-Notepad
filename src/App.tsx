@@ -76,7 +76,7 @@ import { openTileWindow } from "@/utils/tile";
 import { applyShortcuts } from "@/utils/shortcutManager";
 import { refreshAnnouncements } from "@/utils/announcements";
 import { exportNoteFile } from "@/utils/exportNote";
-import { NOTE_WINDOW_APPEARANCE_EVENT } from "@/utils/noteWindow";
+import { NOTE_WINDOW_APPEARANCE_EVENT, NOTE_WINDOW_RETURN_EVENT } from "@/utils/noteWindow";
 import { PASSWORD_RECOVERY_REDIRECT_URL } from "@/utils/supabase";
 import { t, tWithParams } from "@/utils/i18n";
 import { flushActiveNote } from "@/utils/noteFlush";
@@ -402,6 +402,19 @@ export default function App() {
         })
         .catch((error) => console.error("Failed to add the external note:", error));
     });
+    // 返回主软件 from a detached window. An already-indexed note has no import
+    // step, so focusing the window is all that used to happen and whatever the
+    // user had open stayed in front. Land on the note they were editing.
+    const unlistenReturn = listen<{ noteId: string }>(NOTE_WINDOW_RETURN_EVENT, (event) => {
+      const returnedId = event.payload?.noteId;
+      if (!returnedId) return;
+      const store = useNoteStore.getState();
+      const note = store.notes.find((item) => item.id === returnedId);
+      if (!note) return;
+      store.setActiveCategoryId(note.categoryId ?? UNCATEGORIZED_CATEGORY_ID);
+      store.setActiveNoteId(returnedId);
+      setCurrentView("note");
+    });
     const unlistenFocus = getCurrentWindow().onFocusChanged(({ payload }) => {
       if (payload) drainExternalWork();
     });
@@ -409,6 +422,7 @@ export default function App() {
     return () => {
       unlistenOpen.then((fn) => fn());
       unlistenAdd.then((fn) => fn());
+      unlistenReturn.then((fn) => fn());
       unlistenFocus.then((fn) => fn());
     };
   }, [drainExternalWork, initialized, setActiveCategoryId, setCurrentView]);

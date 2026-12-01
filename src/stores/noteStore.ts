@@ -99,14 +99,22 @@ export const useNoteStore = create<NoteState>((set, get) => ({
 
   addNote: (note) =>
     set((state) => {
+      // `categoryId: null` 与「没传」是两件事：null 是「放进未分类」的显式
+      // 指令，undefined 才表示「沿用当前选中的文件夹」。用 `??` 区分不了，
+      // 它把 null 也当成没指定，于是一个明确要进未分类的文件被塞进了用户
+      // 碰巧打开的分类（外部 md 就是这样进了「新奇玩意」）。
+      const category =
+        note.categoryId !== undefined
+          ? note.categoryId === UNCATEGORIZED_CATEGORY_ID
+            ? null
+            : note.categoryId
+          : state.activeCategoryId === UNCATEGORIZED_CATEGORY_ID
+            ? null
+            : state.activeCategoryId;
       const notes = [
         {
           ...note,
-          categoryId:
-            note.categoryId === UNCATEGORIZED_CATEGORY_ID
-              ? null
-              : note.categoryId ??
-                (state.activeCategoryId === UNCATEGORIZED_CATEGORY_ID ? null : state.activeCategoryId),
+          categoryId: category,
           pinned: note.pinned ?? false,
           order: Math.min(0, ...state.notes.map((n) => n.order ?? 0)) - 1,
         },

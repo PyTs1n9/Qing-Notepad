@@ -18,6 +18,7 @@ import { extractOutline, type OutlineHeading } from "@/utils/noteOutline";
 import {
   NOTE_WINDOW_APPEARANCE_EVENT,
   NOTE_WINDOW_MAIN_SAVED_EVENT,
+  NOTE_WINDOW_RETURN_EVENT,
   NOTE_WINDOW_SAVED_EVENT,
   focusMainWindow,
 } from "@/utils/noteWindow";
@@ -326,6 +327,10 @@ export default function NoteWindowView({
           content: contentRef.current,
         });
       }
+      // An already-indexed note has no import step, so this is the only thing
+      // that tells the main window which document to show. Without it 返回主软件
+      // just raises the window and leaves the previous note in front.
+      await emit(NOTE_WINDOW_RETURN_EVENT, { noteId });
       await focusMainWindow();
     } catch (error) {
       console.error("Failed to hand the external note to the main window:", error);

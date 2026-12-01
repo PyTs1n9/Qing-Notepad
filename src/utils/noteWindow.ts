@@ -26,6 +26,12 @@ export const NOTE_WINDOW_SAVED_EVENT = "note-window:saved";
 export const NOTE_WINDOW_MAIN_SAVED_EVENT = "note-window:main-saved";
 /** Theme / language changed in the main window. */
 export const NOTE_WINDOW_APPEARANCE_EVENT = "note-window:appearance";
+/**
+ * Detached window → main window: "show this note". 返回主软件 has to land on the
+ * document the user was just editing; focusing the window alone leaves whatever
+ * they had open before in front, which reads as "nothing was saved".
+ */
+export const NOTE_WINDOW_RETURN_EVENT = "note-window:return";
 
 const WINDOW_WIDTH = 960;
 const WINDOW_HEIGHT = 720;
