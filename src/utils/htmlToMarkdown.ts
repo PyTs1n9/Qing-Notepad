@@ -22,16 +22,60 @@
 import TurndownService from "turndown";
 import { gfm } from "turndown-plugin-gfm";
 
+/** The block tags TipTap itself emitted. Only these identify stored HTML. */
+const BLOCK_TAG = "p|h[1-6]|ul|ol|li|blockquote|pre|div|img|hr|br";
+
+/** A line that *starts* with one of those tags: how the old editor wrote. */
+const LEADING_BLOCK_TAG = new RegExp(`^[ \\t]*</?(?:${BLOCK_TAG})\\b`, "i");
+
+/** Any of those tags, anywhere — the cheap first gate. */
+const ANY_BLOCK_TAG = new RegExp(`</?(?:${BLOCK_TAG})\\b`, "i");
+
+/**
+ * Drop fenced blocks, inline code and HTML comments before the format is
+ * decided. A Markdown file that *documents* HTML (a tutorial, a quiz, a
+ * README) carries `<div>`/`<br>` as content; judging by those made Turndown
+ * eat the whole document — every tag stripped and every newline folded into a
+ * space. Code is content, never format.
+ */
+function withoutCode(content: string): string {
+  const kept: string[] = [];
+  let fence: string | null = null;
+  for (const line of content.replace(/<!--[\s\S]*?-->/g, "").split("\n")) {
+    const marker = line.match(/^[ \t]{0,3}(`{3,}|~{3,})/);
+    if (fence === null) {
+      if (marker) {
+        fence = marker[1][0];
+        continue;
+      }
+      kept.push(line.replace(/`[^`\n]*`/g, ""));
+      continue;
+    }
+    // Inside a fence only the matching marker closes it; the text in between
+    // is payload, so it never reaches the tag scan.
+    if (marker && marker[1][0] === fence) fence = null;
+  }
+  return kept.join("\n");
+}
+
 /**
  * Does this string carry stored-editor HTML rather than Markdown?
  *
  * TipTap used to persist HTML; Markdown mode stores source. Both live in the
  * same `data/notes/<uuid>.md`, so every reader has to ask which one it is.
- * User-authored HTML inside Markdown mode is deliberately treated as text —
- * only the tags the old editor actually emitted count.
+ *
+ * The old editor wrapped every block in a tag, so a stored note is not merely
+ * "contains a tag" — it is *mostly* lines that begin with one. Requiring that
+ * majority is what keeps a Markdown note with an HTML example out of Turndown,
+ * whose conversion is destructive and, once saved, not undoable.
  */
 export function isStoredEditorHtml(content: string): boolean {
-  return /<\/?(p|h[1-6]|ul|ol|li|blockquote|pre|div|img|hr|br)\b[\s\S]*>/i.test(content);
+  const body = withoutCode(content);
+  if (!ANY_BLOCK_TAG.test(body)) return false;
+  const lines = body.split("\n").filter((line) => line.trim().length > 0);
+  if (lines.length === 0) return false;
+  const tagged = lines.filter((line) => LEADING_BLOCK_TAG.test(line)).length;
+  return tagged / lines.length >= 0.5;
 }
 
 const turndownService = new TurndownService({
