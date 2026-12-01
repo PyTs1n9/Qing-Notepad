@@ -93,3 +93,6 @@ src/__arch_probe__/
 
 # manual scratch directory used while testing storage migration
 /d/
+
+# designkit 工具的历史交付记录（运行时产物，不属于源码）
+/.designkit-history-delivery/
