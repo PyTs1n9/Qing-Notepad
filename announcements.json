@@ -1,7 +1,34 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-09T14:30:00Z",
+  "generatedAt": "2026-12-01T16:57:24Z",
   "items": [
+    {
+      "id": "2026-12-02-v0-9-7",
+      "kind": "update",
+      "publishedAt": "2026-12-01T16:57:24Z",
+      "startsAt": null,
+      "endsAt": null,
+      "minAppVersion": "0.7.0",
+      "maxAppVersionExclusive": null,
+      "showOnPrerelease": true,
+      "title": {
+        "zh": "v0.9.7：修复含 HTML 示例的文档被压平、返回主软件定位错误",
+        "en": "v0.9.7: flattened Markdown, return target, import folder"
+      },
+      "body": {
+        "zh": "这一版只修问题，没有新功能：三个都集中在「打开外部文件」这条链路上，其中两个会让内容在下次打开时变形或找不到。\n\n**修复｜含 HTML 示例的 Markdown 被整篇压平**\n\n- 题库、教程这类文档里只要有 HTML 代码块（正文出现 `<div>`、`<span>` 这类标签），重新打开时整篇会被压成一两行：代码块里的标签被删掉，换行全部折成空格。\n- 原因是格式判定只问「全文出现过块级标签吗」，命中就把整篇当成旧版编辑器存的 HTML 去转换。这个方向不可逆，转换结果一旦写回就找不回来。\n- 现在判定分两步：先剥掉围栏代码块、行内代码与 HTML 注释，再看「以块级标签开头的非空行是否占一半以上」。代码是内容，不参与格式判定。\n- 已经被压平的那份题库，已从源文件重新生成。\n\n**修复｜返回主软件**\n\n- 在独立窗口点「返回主软件」可能毫无反应：保存抛错、保存返回异常、窗口销毁失败这三条路径原来都只 `return`，界面上没有任何反馈。\n- 现在三条路径都会在底栏写明原因，不会再出现「点了没动静」。\n- 已入库的笔记点返回时，主窗口会直接定位到这一篇（连同它所在的文件夹），不再停在你原先打开的那一篇上。\n\n**修复｜外部文件入库的分类**\n\n- 从资源管理器打开一个 md 再「返回主软件」，文件原来会落进你当时正打开的文件夹，而不是「未分类」。\n- 原因是新建笔记的分类判断用 `??` 兜底，把「显式要求放进未分类」当成「没有指定」，于是退回了当前选中的文件夹。\n- 现在显式 `null` 与「未指定」分开处理：外部文件一律进「未分类」，手动新建笔记仍跟随当前文件夹。\n\n**说明**\n\n- 安装包下载完成后只保存在内存里，重启前退出应用需要重新下载（约 27 MB）。\n- 安装包做签名校验，签名对不上直接拒绝安装。",
+        "en": "This release ships fixes only. All three sit on the \"open an external file\" path; two of them could deform or hide content the next time the file was opened.\n\n**Fixed | Markdown with HTML examples was flattened on open**\n\n- Documents such as quiz banks or tutorials that contain an HTML code block (the body mentions `<div>`, `<span>` and friends) were collapsed into one or two lines when reopened: the tags inside the code block were stripped and every newline folded into a space.\n- The format check only asked \"did a block-level tag appear anywhere\", and on a hit it treated the whole file as HTML written by the old editor. That conversion is not reversible: once the result is written back, the original is gone.\n- The check now runs in two steps: strip fenced code, inline code and HTML comments first, then require that lines starting with a block-level tag make up at least half of the remaining content. Code is content, never format.\n- The quiz bank that had already been flattened was regenerated from its source file.\n\n**Fixed | Return to main app**\n\n- Clicking \"return to main app\" in a detached window could do nothing at all: a throwing save, a non-ok save result and a failed window destroy all ended in a bare `return` with no feedback.\n- All three now explain themselves on the status bar, so a dead button no longer looks like a dead app.\n- For a note that is already in the notebook, returning now lands the main window on that note (including its folder) instead of leaving whatever was open before in front.\n\n**Fixed | Folder of an imported external file**\n\n- Opening a Markdown file from Explorer and choosing \"return to main app\" used to file it under whichever folder happened to be open, not \"uncategorized\".\n- `addNote` used `??` to fall back, so an explicit \"put this in uncategorized\" (`null`) was read as \"not specified\" and replaced by the active folder.\n- Explicit `null` and \"not specified\" are now distinct: external files always land in \"uncategorized\", while a note created by hand still follows the active folder.\n\n**Notes**\n\n- The installer is kept in memory only after download; quitting the app before restarting requires downloading it again (about 27 MB).\n- Installers are signature-checked; a package that fails verification is refused."
+      },
+      "dismissible": true,
+      "pinned": false,
+      "link": {
+        "url": "https://github.com/PyTs1n9/Qing-Notepad/releases/tag/v0.9.7",
+        "label": {
+          "zh": "查看发布说明",
+          "en": "Release notes"
+        }
+      }
+    },
     {
       "id": "2026-11-09-v0-9-6",
       "kind": "update",
