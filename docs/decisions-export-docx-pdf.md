@@ -100,9 +100,9 @@ data URL），再交给 `docx/html` 的 `htmlToContent` 转成 Word 内容，最
 | --- | --- | --- |
 | 纸张 | A4 + 14mm 四边，四边必须纯白 | 报告语义是「纸」；边距带若跟随主题，浅色主题下会读成渲染错误 |
 | 封面 | `<header class="print-sheet-cover">`：标题 + 日期，`break-after: page` 独占首页 | 报告模板的基本结构；日期由 `exportNote.ts` 用 `Intl.DateTimeFormat` 生成 |
-| 标题字体 | `Fraunces`（内置 18KB，仅 Latin）+ `Songti SC / SimSun` 回落 | Fraunces 无 CJK 字形，中文标题按字形回落到宋体，一行里不会混两种字面 |
+| 标题字体 | 黑体（`Segoe UI / PingFang SC / Microsoft YaHei`），与正文同一套 sans | 先做过一版 Fraunces + 宋体回落，实测中文标题读成「学术论文」而不是报告，2026-12-14 定稿换回黑体；Fraunces 只留给品牌标题 `.brand-face` |
 | 字号阶梯 | 正文 10.5pt / 行高 1.75；h1 20 / h2 15 / h3 12.5 / h4–h6 10.5；封面 25pt | 原 20/16/13.5 是屏幕比例直搬，A4 上 h2 与 h3 落差过大 |
-| 页码 | 不做 | 见下 |
+| 页码 | 不做（2026-12-14 确认） | 见下 |
 | 表格 | `font-size: 9.5pt`，表头 `display: table-header-group`，`tr` 避断，表格本身允许断页 | 旧的 `table { break-inside: avoid }` 会把长表整张推到下一页，留下半页空白 |
 | 行内代码 | 补 `:not(pre) > code` 芯片（浅灰底 + 细边 + 等宽 9.5pt） | 渲染器只给 `<pre>` 和块内 `<code>` 加类，行内代码此前在纸面上完全没有样式 |
 | 空行 | 补 `.markdown-blank-lines` 的 `calc(n * 1lh)` | 该占位块只在屏幕样式里定义，纸面高度塌成 0，空行被吃掉 |
@@ -115,8 +115,7 @@ data URL），再交给 `docx/html` 的 `htmlToContent` 转成 Word 内容，最
 
 ### 追加的待定
 
-- 中文标题走宋体是本次默认。如果纸面观感偏「论文味」，把 `.print-sheet h1, h2, h3`
-  的 `font-family` 换回黑体系即可，其余版式不动。
+- 标题字体已定黑体（见上表），不再走宋体；Fraunces 的 font-face 仍保留给界面品牌标题。
 - DOCX 路径未跟随本次版式，仍是结构还原（见本文档上半部分）。
 - 封面固定独占一页，短笔记会得到「一页封面 + 一页正文」。若后续要按字数省略封面，
   需要在 `mountPrintSheet` 里按内容长度判定，属于产品取舍，不在样式层。

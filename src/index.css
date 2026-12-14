@@ -3088,13 +3088,13 @@ li:has(> p:first-child > .markdown-task-checkbox:checked) {
   break-after: avoid-page;
 }
 
-/* Latin headings take the bundled serif (Fraunces ships a Latin-only subset);
-   CJK glyphs fall through per glyph to the system serif, so a Chinese report
-   title reads as one face instead of half a serif and half a heiti. */
+/* Headings keep the UI heiti stack. The serif trial (Fraunces for Latin,
+   Songti for CJK) read as an academic paper rather than a report, so the whole
+   sheet stays on one sans face. Fraunces is still used by `.brand-face`. */
 .print-sheet h1,
 .print-sheet h2,
 .print-sheet h3 {
-  font-family: "Fraunces", "Songti SC", "SimSun", "Segoe UI", "Microsoft YaHei", serif;
+  font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
   letter-spacing: -0.006em;
 }
 
@@ -3122,7 +3122,7 @@ li:has(> p:first-child > .markdown-task-checkbox:checked) {
   margin: 0 0 9mm;
   padding: 0;
   border: 0;
-  font-family: "Fraunces", "Songti SC", "SimSun", "Segoe UI", "Microsoft YaHei", serif;
+  font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
   font-size: 25pt;
   font-weight: 600;
   line-height: 1.35;
