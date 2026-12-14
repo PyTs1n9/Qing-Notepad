@@ -1,7 +1,34 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-01T16:57:24Z",
+  "generatedAt": "2026-12-14T02:38:28Z",
   "items": [
+    {
+      "id": "2026-12-14-v0-9-8",
+      "kind": "update",
+      "publishedAt": "2026-12-14T02:38:28Z",
+      "startsAt": null,
+      "endsAt": null,
+      "minAppVersion": "0.7.0",
+      "maxAppVersionExclusive": null,
+      "showOnPrerelease": true,
+      "title": {
+        "zh": "v0.9.8：导出 PDF 改用报告模板排版，修复深色主题的一圈黑框",
+        "en": "v0.9.8: report-template PDF export, dark-theme black frame fixed"
+      },
+      "body": {
+        "zh": "这一版只有导出 PDF 一处变化：它现在按「报告模板」排版，深色主题下那圈黑框也修掉了。\n\n**新增｜导出 PDF 按报告模板排版**\n\n- 首页独立成封面：笔记标题居中，下面一行是导出日期，正文从第二页开始。\n- 纸面字号单独定过：正文 10.5pt / 行高 1.75，标题与正文同一套黑体，H1 20pt、H2 15pt、H3 12.5pt。\n- 表格降到 9.5pt；长表格跨页时自动重复表头，也不再因为「整张表不许断」把半页留白。\n- 行内代码终于有样式：浅灰底、细边、等宽，和屏幕上的芯片一致。\n- 原文里的空行会保留，不再被纸面吞掉。\n\n**修复｜深色主题导出的一圈黑框**\n\n- 深色主题导出的 PDF，页面四边是一圈深色，只有内容区是白的。原因是 WebView2 的打印引擎不用 CSS 背景铺纸，而是拿窗口的默认底色铺满整张纸（含 14mm 页边距），那个底色正是当前主题的底色。\n- 现在导出期间把纸张底色固定为白，导出结束（含失败、超时）立刻恢复，主题色不受影响。\n- 页边距维持 14mm，四边纯白，不跟随主题。\n\n**说明**\n\n- 页码这次没有做：WebView2 的页眉页脚只有一个开关、内容不可定制，打开会把文件路径印上去。\n- 安装包下载完成后只保存在内存里，重启前退出应用需要重新下载（约 27 MB）。\n- 安装包做签名校验，签名对不上直接拒绝安装。",
+        "en": "This release only touches PDF export: it now lays out like a report template, and the dark-theme black frame is gone.\n\n**New: PDF export as a report template**\n\n- The first page is a cover: the note title centred, the export date underneath, the body starting on page 2.\n- Paper-specific type scale: 10.5pt body at 1.75 line height; headings share the body's sans face at H1 20pt / H2 15pt / H3 12.5pt.\n- Tables drop to 9.5pt; long tables repeat their header row across pages instead of being pushed whole to the next page.\n- Inline code is finally styled: light chip, hairline border, monospace.\n- Blank lines in the source are preserved on paper.\n\n**Fix: black frame around PDF export in the dark theme**\n\n- In the dark theme the exported PDF had a dark band on all four edges with only the content area white. The WebView2 print engine does not paint the page from the CSS background - it fills the whole sheet, 14 mm margins included, with the window's default background colour, which is the current theme colour.\n- The paper is now pinned to white for the duration of the export and restored immediately afterwards, failures and timeouts included.\n- Margins stay at 14 mm, pure white, independent of the theme.\n\n**Notes**\n\n- No page numbers this time: WebView2's header/footer is a single switch with fixed content and would print the file path.\n- The installer stays in memory only; quitting before restarting means downloading again (~27 MB).\n- The installer signature is verified; a mismatch aborts the install."
+      },
+      "dismissible": true,
+      "pinned": false,
+      "link": {
+        "url": "https://github.com/PyTs1n9/Qing-Notepad/releases/tag/v0.9.8",
+        "label": {
+          "zh": "查看发布说明",
+          "en": "Release notes"
+        }
+      }
+    },
     {
       "id": "2026-12-02-v0-9-7",
       "kind": "update",
