@@ -3052,6 +3052,12 @@ li:has(> p:first-child > .markdown-task-checkbox:checked) {
 /* The renderer parks the note in this off-screen sheet before asking  */
 /* WebView2 to print. It only becomes visible under print media, so the */
 /* PDF contains the note and never the app chrome.                      */
+/*                                                                     */
+/* This block is the whole paper layout: a report-template look, not a */
+/* copy of the editor. Sizes are in pt because a page is a physical     */
+/* medium - px would drift with the DPI the engine happens to print at.*/
+/* The sheet margins live in `@page` below and in `pdf_export.rs`; keep */
+/* the two in step (both are 14 mm today).                             */
 /* ------------------------------------------------------------------ */
 .print-sheet {
   position: fixed;
@@ -3059,11 +3065,15 @@ li:has(> p:first-child > .markdown-task-checkbox:checked) {
   left: -20000px;
   width: 780px;
   background: #ffffff;
-  color: #111827;
+  color: #1f2328;
   font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
-  font-size: 11pt;
-  line-height: 1.7;
+  font-size: 10.5pt;
+  line-height: 1.75;
   text-align: left;
+  /* Paper is a colour-managed medium: keep the sheet's own ink and the
+     shaded blocks identical whatever the app theme happens to be. */
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
 }
 
 .print-sheet h1,
@@ -3072,28 +3082,92 @@ li:has(> p:first-child > .markdown-task-checkbox:checked) {
 .print-sheet h4,
 .print-sheet h5,
 .print-sheet h6 {
-  color: #111827;
-  font-weight: 700;
-  line-height: 1.35;
-  margin: 18pt 0 8pt;
+  color: #12161c;
+  font-weight: 600;
+  line-height: 1.3;
+  break-after: avoid-page;
 }
 
-.print-sheet h1 { font-size: 20pt; }
-.print-sheet h2 { font-size: 16pt; }
-.print-sheet h3 { font-size: 13.5pt; }
+/* Latin headings take the bundled serif (Fraunces ships a Latin-only subset);
+   CJK glyphs fall through per glyph to the system serif, so a Chinese report
+   title reads as one face instead of half a serif and half a heiti. */
+.print-sheet h1,
+.print-sheet h2,
+.print-sheet h3 {
+  font-family: "Fraunces", "Songti SC", "SimSun", "Segoe UI", "Microsoft YaHei", serif;
+  letter-spacing: -0.006em;
+}
+
+.print-sheet h1 { font-size: 20pt; margin: 22pt 0 9pt; }
+.print-sheet h2 { font-size: 15pt; margin: 18pt 0 7pt; }
+.print-sheet h3 { font-size: 12.5pt; margin: 14pt 0 6pt; }
 .print-sheet h4,
 .print-sheet h5,
-.print-sheet h6 { font-size: 11.5pt; }
+.print-sheet h6 {
+  font-size: 10.5pt;
+  margin: 12pt 0 5pt;
+  letter-spacing: 0.01em;
+}
 
-.print-sheet .print-sheet-title {
-  margin: 0 0 16pt;
-  padding-bottom: 8pt;
-  border-bottom: 1pt solid #d4d4d8;
-  font-size: 22pt;
+/* Cover. `break-after` puts the whole note on page 2, so the title block owns
+   the first sheet instead of sitting on top of the first paragraph. A
+   `<header>` on purpose: the `div` margin rule below would collapse it. */
+.print-sheet .print-sheet-cover {
+  padding: 46mm 0 0;
+  text-align: center;
+  break-after: page;
+}
+
+.print-sheet .print-sheet-cover .print-sheet-title {
+  margin: 0 0 9mm;
+  padding: 0;
+  border: 0;
+  font-family: "Fraunces", "Songti SC", "SimSun", "Segoe UI", "Microsoft YaHei", serif;
+  font-size: 25pt;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.012em;
+}
+
+.print-sheet .print-sheet-cover .print-sheet-date {
+  margin: 0;
+  font-size: 10.5pt;
+  color: #5b6168;
+  letter-spacing: 0.02em;
+}
+
+.print-sheet-body {
+  /* Widow/orphan control belongs on the flow container; putting it on every
+     paragraph instead makes the engine re-evaluate it per block. */
+  orphans: 2;
+  widows: 2;
 }
 
 .print-sheet p,
 .print-sheet div { margin: 0 0 8pt; }
+
+/* Inline code is a `<code>` with no marker class of its own, so it has to be
+   excluded from the fenced block explicitly - the renderer only tags the
+   `<pre>` and the code inside it. */
+.print-sheet :not(pre) > code {
+  padding: 0.5pt 3pt;
+  border: 0.5pt solid #e4e4e7;
+  border-radius: 3pt;
+  background: #f4f4f5;
+  color: #1f2328;
+  font-family: var(--editor-font-mono);
+  font-size: 9.5pt;
+  /* A chip that wraps keeps its tint on every line instead of the first. */
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+/* Blank lines are markup, not whitespace: the renderer emits a block whose
+   height is a line count, and without this rule the paper loses them. */
+.print-sheet .markdown-blank-lines {
+  display: block;
+  height: calc(var(--markdown-blank-line-count, 0) * 1lh);
+}
 
 .print-sheet ul,
 .print-sheet ol { margin: 0 0 8pt; padding-left: 22pt; }
@@ -3124,8 +3198,14 @@ li:has(> p:first-child > .markdown-task-checkbox:checked) {
   width: 100%;
   border-collapse: collapse;
   margin: 8pt 0;
-  font-size: 10.5pt;
+  font-size: 9.5pt;
 }
+
+/* A long table is allowed to break, but the header row repeats and no single
+   row is split across pages. `break-inside: avoid` on the table itself - the
+   old rule - pushed whole tables to the next page and left half a page blank. */
+.print-sheet thead { display: table-header-group; }
+.print-sheet tr { break-inside: avoid; }
 
 .print-sheet th,
 .print-sheet td {
@@ -3268,9 +3348,10 @@ li:has(> p:first-child > .markdown-task-checkbox:checked) {
   .print-sheet h4 { break-after: avoid-page; }
 
   .print-sheet pre,
-  .print-sheet table,
   .print-sheet img,
   .print-sheet blockquote { break-inside: avoid; }
+
+  .print-sheet table { break-inside: auto; }
 
   .print-sheet li { break-inside: avoid; }
 }

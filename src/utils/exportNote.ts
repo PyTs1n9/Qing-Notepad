@@ -28,15 +28,33 @@ export interface ExportNoteInput {
 /**
  * Off-screen sheet handed to WebView2's print engine. It lives outside `#root`
  * so the print stylesheet can hide the whole app and leave only the note.
+ *
+ * The cover block is markup rather than CSS-generated content: the report
+ * layout gives the title its own page, and the date is the one piece of
+ * metadata the sheet cannot get from the note body.
  */
-function mountPrintSheet(title: string, html: string): HTMLElement {
+function mountPrintSheet(title: string, html: string, lang: LangType): HTMLElement {
   const sheet = document.createElement("article");
   sheet.className = "print-sheet";
+
+  const cover = document.createElement("header");
+  cover.className = "print-sheet-cover";
 
   const heading = document.createElement("h1");
   heading.className = "print-sheet-title";
   heading.textContent = title;
-  sheet.appendChild(heading);
+  cover.appendChild(heading);
+
+  const date = document.createElement("p");
+  date.className = "print-sheet-date";
+  date.textContent = new Intl.DateTimeFormat(lang === "zh" ? "zh-CN" : "en-US", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  }).format(new Date());
+  cover.appendChild(date);
+
+  sheet.appendChild(cover);
 
   const body = document.createElement("div");
   body.className = "print-sheet-body";
@@ -118,7 +136,7 @@ export async function exportNoteFile({ title, content, lang }: ExportNoteInput):
         return;
       }
 
-      const sheet = mountPrintSheet(title || t(lang, "untitled"), html);
+      const sheet = mountPrintSheet(title || t(lang, "untitled"), html, lang);
       try {
         await waitForPrintLayout(sheet);
         await invoke("export_pdf", { path: exportPath });

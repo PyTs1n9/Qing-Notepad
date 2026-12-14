@@ -3,6 +3,13 @@
 //! The renderer mounts a dedicated print sheet and asks this command to write it
 //! to disk. `PrintToPdf` is asynchronous, so the completion callback reports back
 //! through a channel and the command waits with a timeout instead of guessing.
+//!
+//! One engine quirk has to be fixed here rather than in CSS: `PrintToPdf` fills
+//! the whole sheet - the margins included - with the webview's *default
+//! background colour*, not with the CSS canvas. That colour is the persisted
+//! window colour written by `window_bg.rs`, so a dark theme printed a black
+//! frame around an otherwise white page. It is pinned to paper white for the
+//! duration of the print and put back afterwards.
 
 use tauri::WebviewWindow;
 
@@ -26,14 +33,27 @@ pub async fn export_pdf(window: WebviewWindow, path: String) -> Result<(), Strin
 
 #[cfg(target_os = "windows")]
 fn print_to_pdf(window: &WebviewWindow, path: &str) -> Result<(), String> {
-    use std::sync::mpsc;
+    use std::sync::{mpsc, Arc, Mutex};
     use std::time::Duration;
-    use webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2_7;
+    use webview2_com::Microsoft::Web::WebView2::Win32::{
+        ICoreWebView2Controller2, ICoreWebView2_7, COREWEBVIEW2_COLOR,
+    };
     use webview2_com::PrintToPdfCompletedHandler;
     use windows::core::{Interface, PCWSTR};
 
+    const PAPER_WHITE: COREWEBVIEW2_COLOR = COREWEBVIEW2_COLOR {
+        A: 255,
+        R: 255,
+        G: 255,
+        B: 255,
+    };
+
     let (tx, rx) = mpsc::channel::<Result<(), String>>();
     let wide_path: Vec<u16> = path.encode_utf16().chain(std::iter::once(0)).collect();
+    // Plain data rather than a cloned COM pointer: the value has to cross the
+    // `Send` boundary of `with_webview` and back again for the restore.
+    let previous: Arc<Mutex<Option<COREWEBVIEW2_COLOR>>> = Arc::new(Mutex::new(None));
+    let stash = Arc::clone(&previous);
 
     window
         .with_webview(move |webview| {
@@ -45,6 +65,19 @@ fn print_to_pdf(window: &WebviewWindow, path: &str) -> Result<(), String> {
                     "The installed WebView2 runtime is too old for PDF export (requires 92+)"
                         .to_string()
                 })?;
+
+                // Controller2 is the interface that exposes the default
+                // background colour (runtime 88+). When it is unavailable the
+                // print still runs - it just keeps the window colour.
+                if let Ok(controller2) = controller.cast::<ICoreWebView2Controller2>() {
+                    let mut current = PAPER_WHITE;
+                    if unsafe { controller2.DefaultBackgroundColor(&mut current) }.is_ok() {
+                        if let Ok(mut slot) = stash.lock() {
+                            *slot = Some(current);
+                        }
+                        let _ = unsafe { controller2.SetDefaultBackgroundColor(PAPER_WHITE) };
+                    }
+                }
 
                 let settings = create_print_settings(&webview);
                 let handler_tx = tx.clone();
@@ -73,10 +106,24 @@ fn print_to_pdf(window: &WebviewWindow, path: &str) -> Result<(), String> {
         })
         .map_err(|error| format!("Could not reach the window: {error}"))?;
 
-    match rx.recv_timeout(Duration::from_secs(EXPORT_TIMEOUT_SECS)) {
+    let outcome = match rx.recv_timeout(Duration::from_secs(EXPORT_TIMEOUT_SECS)) {
         Ok(result) => result,
         Err(_) => Err("PDF export timed out".to_string()),
+    };
+
+    // Runs after the engine has captured the page, so the paper colour cannot
+    // change under an in-flight print - and it is restored on the error and
+    // timeout paths too, so a failed export never leaves the window white.
+    let restore = previous.lock().ok().and_then(|slot| *slot);
+    if let Some(color) = restore {
+        let _ = window.with_webview(move |webview| {
+            if let Ok(controller2) = webview.controller().cast::<ICoreWebView2Controller2>() {
+                let _ = unsafe { controller2.SetDefaultBackgroundColor(color) };
+            }
+        });
     }
+
+    outcome
 }
 
 /// A4 with printable margins, background colours kept so shaded code blocks and
