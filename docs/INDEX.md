@@ -77,6 +77,7 @@
 | `decisions-updater.md` | 软件内自动更新 D1–D6：官方 updater、minisign 私钥=发布权、人工确认后自动重启、Gitee 按 tag 定位清单 + GitHub 尽力而为、`requireSignedVersion`、不做前端热替换；含每次发布的新增手动步骤 | 动 `update.rs` / `updateChecker.ts` / `UpdateAction.tsx` / `release.yml`，或要碰签名密钥时 | 9.9 KB |
 | `decisions-architecture-layering.md` | 分层 6 条契约：依赖单向、store 不碰宿主、落盘必须临时文件+rename 且失败抛出、rename 回退非破坏性（先备份再替换）、标题单一实现、子窗口不读 `settingsStore`、画布/图谱直连 fs 登记为例外 | 动 `utils`/`stores` 依赖方向、或要把某处直写改成原子写时（配 `scripts/verify-architecture.mjs`） | 16.1 KB |
 | `decisions-markdown-links.md` | Markdown 链接可点：三类目标（外部 / 文内锚点 / 按**标题**匹配的笔记）、Ctrl/Cmd+单击（只读面单击）、scheme 单一真源、跨笔记锚点不支持、滚动原语共享与只读窗上溯祖先 | 动链接点击、`markdownLinks.ts` / `markdownLinkActions.ts` / `linkScheme.ts` / `editorScrollJump.ts`，或要加第四种目标时（配 `npm run verify:markdown-links`） | 10.2 KB |
+| `decisions-multiplatform.md` | 多端扩展选型：方案 A 单库渐进适配（对比双壳/网页版）、五端能力矩阵、平台耦合清单、P0 抽象→P1 Linux→P2 Android(精简)→P3 iOS 执行清单 | 规划或动手 Linux/macOS/Android/iOS 任一端前；判断某能力能否上移动端时 | 11 KB |
 
 ## 3. 专题（分析与评审）
 
@@ -137,3 +138,4 @@
 | 发布 / tag / CI | （不在 docs）`topics/git-release.md` | `topics/verify-runbook.md`（产物与验收） |
 | 软件内自动更新 / 签名密钥 | `decisions-updater.md` | `decisions-announcements.md`（Gitee raw 通道的实测数据） |
 | 窗口贴合 / 双击缝隙成组 | `decisions-window-binding.md` | `decisions-note-window.md`（窗口生命周期）+ `topics/ui-rules.md`（不可见缩放边框） |
+| 多平台（Linux / macOS / Android / iOS） | `decisions-multiplatform.md` | `topics/verify-runbook.md`（各端验收）+ `topics/env.md`（工具链） |
