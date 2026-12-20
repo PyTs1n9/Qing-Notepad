@@ -905,6 +905,28 @@ export async function saveTodoLists(data: TodoListData): Promise<void> {
   }
 }
 
+/** Set when boot had to fall back to the backup because the primary index was unreadable. */
+let noteIndexRecoveredFromBackup = false;
+
+/** One-shot notice for the UI: true when the last boot restored the backup index. */
+export function takeNoteIndexRecoveryNotice(): boolean {
+  const recovered = noteIndexRecoveredFromBackup;
+  noteIndexRecoveredFromBackup = false;
+  return recovered;
+}
+
+/** Ids present in the recycle-bin manifest: a `.md` for one of these must not be re-adopted. */
+async function readTrashedNoteIds(): Promise<Set<string>> {
+  try {
+    const notesDir = await join(await getDataRoot(), NOTE_TRASH_DIR, NOTE_TRASH_NOTES_SUBDIR);
+    const entries = await readTrashIndex(notesDir);
+    return new Set(entries.map((entry) => entry.id));
+  } catch (error) {
+    console.warn("Failed to read the note trash manifest for tombstone filtering:", error);
+    return new Set();
+  }
+}
+
 async function readNoteList(): Promise<{ notes: Note[]; categories: NoteCategory[] }> {
   const base = await ensureNotesDir();
   try {
@@ -921,25 +943,28 @@ async function readNoteList(): Promise<{ notes: Note[]; categories: NoteCategory
       return { notes: await recoverNoteListFromFiles(base), categories: [] };
     }
 
-    // Coverage only needs the file names, which costs one readdir instead of a
-    // full body scan on every launch. A linked note is covered by its
-    // `sourcePath`, not by a file in `notes/` — count it here or the backup
-    // selection below would happily drop every linked note in the primary.
-    const fileIds = await listNoteFileIds(base);
-    const fileIdSet = new Set(fileIds);
-    const coverage = (candidate: NoteIndexPayload | null) =>
-      candidate?.notes.filter((note) => fileIdSet.has(note.id) || Boolean(note.sourcePath))
-        .length ?? -1;
-    // Prefer the primary index unless the backup describes more content files.
-    // This also restores category definitions and each note's categoryId link.
-    const selected = coverage(backup) > coverage(primary) ? backup : primary;
+    // A readable primary is the single authority: it is the newest generation
+    // and already reflects deletions. The backup only takes over when the
+    // primary is missing or corrupt. Comparing "coverage" against the backup
+    // let an older generation revive deleted notes and roll back every later
+    // rename whenever the backup happened to describe more files.
+    if (!primary) noteIndexRecoveredFromBackup = true;
+    const selected = primary ?? backup;
     if (!selected) {
       return { notes: await recoverNoteListFromFiles(base), categories: [] };
     }
 
     const knownIds = new Set(selected.notes.map((note) => note.id));
     // Only the files the index does not describe need their body read.
+    const fileIds = await listNoteFileIds(base);
     const missing = new Set(fileIds.filter((id) => !knownIds.has(id)));
+    if (missing.size > 0) {
+      // A file whose id sits in the recycle-bin manifest was deleted on
+      // purpose. Re-adopting it (e.g. a mirror that survived a failed move)
+      // would resurrect the note as a brand-new entry; skip it, never delete it.
+      const trashedIds = await readTrashedNoteIds();
+      for (const id of trashedIds) missing.delete(id);
+    }
     const recovered = missing.size > 0
       ? await recoverNoteListFromFiles(base, missing)
       : [];
@@ -989,12 +1014,28 @@ interface NoteIndexEntry {
  * next save. Serializing is cheaper than making the writer re-entrant.
  */
 let noteIndexWriteChain: Promise<void> = Promise.resolve();
+let noteIndexWritesInFlight = 0;
+
+/** Resolves when every index write queued so far has settled (quit path). */
+export function flushNoteIndexWrites(): Promise<void> {
+  return noteIndexWriteChain;
+}
+
+/** True while an index write is queued or running. */
+export function hasPendingNoteIndexWrite(): boolean {
+  return noteIndexWritesInFlight > 0;
+}
 
 export function saveNoteIndex(
   notes: NoteIndexEntry[],
   categories: NoteCategory[] = [],
 ): Promise<void> {
-  const job = noteIndexWriteChain.then(() => writeNoteIndex(notes, categories));
+  noteIndexWritesInFlight += 1;
+  const job = noteIndexWriteChain
+    .then(() => writeNoteIndex(notes, categories))
+    .finally(() => {
+      noteIndexWritesInFlight = Math.max(0, noteIndexWritesInFlight - 1);
+    });
   // Keep the chain alive after a failure, otherwise one rejected write blocks
   // every later save for the rest of the session.
   noteIndexWriteChain = job.catch(() => undefined);
@@ -1015,14 +1056,24 @@ async function writeNoteIndex(
       base,
       `${NOTE_INDEX_FILE}.${crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`}.tmp`,
     );
-    const [primary, backup] = await Promise.all([
-      readNoteIndexFile(indexPath),
-      readNoteIndexFile(backupPath),
-    ]);
-    // Preserve the richer previous index. Both files contain category records
-    // and each note's categoryId, so the directory tree can be reconstructed.
-    if (primary && (!backup || primary.notes.length >= backup.notes.length)) {
-      await writeTextFile(backupPath, await readTextFile(indexPath));
+    // Snapshot the generation being replaced, whatever its note count — a
+    // deletion that shrank the list is exactly the generation that used to be
+    // skipped, freezing the backup on an older state while every later rename
+    // lived only in the primary. Read once and reuse that text.
+    let previousRaw: string | null = null;
+    if (await exists(indexPath)) {
+      try {
+        const raw = await readTextFile(indexPath);
+        JSON.parse(raw);
+        previousRaw = raw;
+      } catch {
+        // A corrupt primary is not worth keeping: copying it over the backup
+        // would destroy the one good generation left.
+        previousRaw = null;
+      }
+    }
+    if (previousRaw !== null) {
+      await writeTextFile(backupPath, previousRaw);
     }
     await writeTextFile(tempPath, JSON.stringify({ notes, categories }, null, 2));
     try {
@@ -1057,6 +1108,25 @@ interface LinkedSource {
 }
 
 const linkedSources = new Map<string, LinkedSource>();
+
+/**
+ * Ids whose delete is in flight (or just finished). A save arriving from an
+ * autosave timer, a flush or a sticky window while the note is leaving must be
+ * rejected instead of recreating `notes/<id>.md` behind the recycle bin's back.
+ */
+const deletingNoteIds = new Set<string>();
+
+export function markNoteDeleting(id: string): void {
+  if (isSafeNoteId(id)) deletingNoteIds.add(id);
+}
+
+export function clearNoteDeleting(id: string): void {
+  deletingNoteIds.delete(id);
+}
+
+export function isNoteBeingDeleted(id: string): boolean {
+  return deletingNoteIds.has(id);
+}
 
 export function registerLinkedNoteSource(
   id: string,
@@ -1151,6 +1221,9 @@ async function saveLinkedNote(
   content: string,
   force: boolean,
 ): Promise<NoteSaveResult> {
+  if (deletingNoteIds.has(id)) {
+    return { status: "missing", message: "The note is being deleted." };
+  }
   try {
     await invoke("external_note_write", { path: link.path, content, force });
   } catch (error) {
@@ -1190,6 +1263,9 @@ async function saveLinkedNote(
 
 export async function saveNoteContent(id: string, content: string): Promise<NoteSaveResult> {
   assertSafeNoteId(id);
+  if (deletingNoteIds.has(id)) {
+    return { status: "missing", message: "The note is being deleted." };
+  }
   const link = linkedSources.get(id);
   if (link) return saveLinkedNote(id, link, content, false);
 
@@ -1454,7 +1530,7 @@ export async function cleanupUnusedImageAttachments(): Promise<void> {
   }
 }
 
-export async function deleteNoteFile(id: string): Promise<void> {
+export async function deleteNoteFile(id: string): Promise<boolean> {
   assertSafeNoteId(id);
   try {
     const base = await ensureNotesDir();
@@ -1466,8 +1542,10 @@ export async function deleteNoteFile(id: string): Promise<void> {
     // `sourcePath` is deliberately untouched.
     linkedSources.delete(id);
     await cleanupUnusedImageAttachments();
+    return true;
   } catch (e) {
     console.error("Failed to delete note file:", e);
+    return false;
   }
 }
 
@@ -1588,6 +1666,10 @@ export async function listTrashNotes(): Promise<TrashNoteEntry[]> {
 /**
  * Move a note into the recycle bin, carrying its image attachments along.
  * When the recycle bin is disabled the note is deleted permanently instead.
+ *
+ * Returns true when the note left the active library (trashed or permanently
+ * deleted) and false when the move failed, so the caller can roll the list
+ * entry back instead of silently dropping a note that still exists on disk.
  */
 export async function moveNoteToTrash(
   note: Note,
@@ -1596,8 +1678,7 @@ export async function moveNoteToTrash(
   assertSafeNoteId(note.id);
   try {
     if (getTrashRetentionDays() === TRASH_RETENTION_DISABLED) {
-      await deleteNoteFile(note.id);
-      return false;
+      return await deleteNoteFile(note.id);
     }
 
     const notesDir = await ensureNotesDir();
@@ -1648,6 +1729,11 @@ export async function moveNoteToTrash(
     return true;
   } catch (error) {
     console.error("Failed to move note into the recycle bin:", error);
+    // A failure after `linkedSources.delete` must not turn a restored linked
+    // note into a plain mirror-backed one: the source is still its authority.
+    if (typeof note.sourcePath === "string" && note.sourcePath) {
+      linkedSources.set(note.id, { path: note.sourcePath, mirror: true });
+    }
     return false;
   }
 }
@@ -1853,14 +1939,31 @@ export async function loadSettings(): Promise<Record<string, unknown>> {
   return {};
 }
 
-export async function saveSettings(settings: Record<string, unknown>): Promise<void> {
-  try {
-    const base = await ensureDataDir();
-    const path = await join(base, SETTINGS_FILE);
-    await writeJsonAtomic(path, settings);
-  } catch (e) {
-    console.error("Failed to save settings:", e);
-  }
+let settingsWriteChain: Promise<void> = Promise.resolve();
+
+/**
+ * Settings saves are serialized like the note index and expose a flush hook so
+ * the quit path can wait for the last write instead of racing `app.exit(0)`.
+ */
+export function saveSettings(settings: Record<string, unknown>): Promise<void> {
+  const payload = JSON.stringify(settings);
+  const job = settingsWriteChain.then(async () => {
+    try {
+      const base = await ensureDataDir();
+      const path = await join(base, SETTINGS_FILE);
+      await writeJsonAtomic(path, JSON.parse(payload));
+    } catch (e) {
+      console.error("Failed to save settings:", e);
+      throw e;
+    }
+  });
+  settingsWriteChain = job.catch(() => undefined);
+  return job;
+}
+
+/** Resolves when every settings write queued so far has settled (quit path). */
+export function flushSettingsWrites(): Promise<void> {
+  return settingsWriteChain;
 }
 
 // --- UI session state (open note tabs) ---

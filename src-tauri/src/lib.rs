@@ -2,7 +2,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::{
     menu::{Menu, MenuItem},
     tray::TrayIconBuilder,
-    Manager,
+    Emitter, Manager,
 };
 use tauri_plugin_deep_link::DeepLinkExt;
 
@@ -65,6 +65,34 @@ fn build_tray_menu(app: &tauri::AppHandle, lang: &str) -> tauri::Result<Menu<tau
 fn quit_app(app: tauri::AppHandle) {
     QUITTING.store(true, Ordering::Relaxed);
     app.exit(0);
+}
+
+/// UI-side event that asks the frontend to run its unified quit path (flush the
+/// active note, the note index and settings, then call `quit_app`).
+const QUIT_REQUESTED_EVENT: &str = "app-quit-requested";
+
+/// About how long the frontend gets to flush before the fallback exits anyway.
+const QUIT_FLUSH_GRACE_MS: u64 = 1800;
+
+/// Tray "quit": never `app.exit(0)` directly, or index/settings writes that are
+/// still in flight are cut off mid-way. Ask the main window to run the same
+/// flush path the title bar uses; a bounded fallback guarantees the process
+/// still exits if the webview has no main window or fails to respond.
+fn request_quit(app: &tauri::AppHandle) {
+    match app.emit_to("main", QUIT_REQUESTED_EVENT, ()) {
+        Ok(()) => {
+            let handle = app.clone();
+            std::thread::spawn(move || {
+                std::thread::sleep(std::time::Duration::from_millis(QUIT_FLUSH_GRACE_MS));
+                QUITTING.store(true, Ordering::Relaxed);
+                handle.exit(0);
+            });
+        }
+        Err(_) => {
+            QUITTING.store(true, Ordering::Relaxed);
+            app.exit(0);
+        }
+    }
 }
 
 /// Rebuilds the tray menu in `lang` ("zh" or "en").
@@ -299,8 +327,7 @@ pub fn run() {
                         show_main_window(app);
                     }
                     "quit" => {
-                        QUITTING.store(true, Ordering::Relaxed);
-                        app.exit(0);
+                        request_quit(app);
                     }
                     _ => {}
                 })

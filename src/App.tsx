@@ -53,12 +53,15 @@ import {
   saveTodoLists,
   loadNoteList,
   saveNoteIndex,
+  flushNoteIndexWrites,
+  takeNoteIndexRecoveryNotice,
   loadSavedFonts,
   saveFontList,
   saveNoteContent,
   loadNoteContent,
   loadSettings,
   saveSettings,
+  flushSettingsWrites,
   loadIconData,
   getImageNeedDirectory,
   resolveCustomBackground,
@@ -79,6 +82,7 @@ import { exportNoteFile } from "@/utils/exportNote";
 import { NOTE_WINDOW_APPEARANCE_EVENT, NOTE_WINDOW_RETURN_EVENT } from "@/utils/noteWindow";
 import { PASSWORD_RECOVERY_REDIRECT_URL } from "@/utils/supabase";
 import { t, tWithParams } from "@/utils/i18n";
+import { toast } from "@/stores/toastStore";
 import { flushActiveNote } from "@/utils/noteFlush";
 import {
   EXTERNAL_ADD_EVENT,
@@ -95,7 +99,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { convertFileSrc, invoke, isTauri } from "@tauri-apps/api/core";
 import { getCurrent, onOpenUrl } from "@tauri-apps/plugin-deep-link";
 import { listen, emit, type UnlistenFn } from "@tauri-apps/api/event";
-import type { Todo, Note, ViewType } from "@/types";
+import type { Todo, Note, NoteCategory, ViewType } from "@/types";
 
 const COLLAPSED_WIDTH = 0;
 const loadWorkspaceView = () => import("@/components/Workspace/WorkspaceView");
@@ -589,6 +593,8 @@ export default function App() {
         editorFontFamily,
         pluginsDisabled,
         announcementsEnabled,
+      }).catch((error) => {
+        console.warn("Failed to save settings:", error);
       });
     }
   }, [
@@ -688,21 +694,85 @@ export default function App() {
   // (updateNote bumps it on every keystroke, so including it would disable the
   // check entirely). The timestamp therefore lags until the next metadata edit,
   // which no reader depends on.
-  const noteIndexFingerprintRef = useRef<string | null>(null);
+  //
+  // The fingerprint is recorded only after a write succeeds: a failed write
+  // must stay dirty so it is retried (exponential backoff, capped) instead of
+  // being marked saved and silently lost on restart. Only one write runs at a
+  // time; state changes during a write are coalesced into one follow-up write.
+  const indexSaveStateRef = useRef<{ notes: Note[]; categories: NoteCategory[] }>({
+    notes: [],
+    categories: [],
+  });
+  const savedIndexFingerprintRef = useRef<string | null>(null);
+  const indexSaveRunningRef = useRef(false);
+  const indexSaveRetryTimerRef = useRef<number | null>(null);
+  const indexSaveRetryAttemptRef = useRef(0);
+  const indexSaveFailureNotifiedRef = useRef(false);
+  const langRef = useRef(lang);
+  useEffect(() => {
+    langRef.current = lang;
+  }, [lang]);
+
+  const clearIndexRetryTimer = useCallback(() => {
+    if (indexSaveRetryTimerRef.current !== null) {
+      window.clearTimeout(indexSaveRetryTimerRef.current);
+      indexSaveRetryTimerRef.current = null;
+    }
+  }, []);
+
+  const drainIndexSave = useCallback(async (): Promise<void> => {
+    // A running loop re-reads `indexSaveStateRef` after every await, so it will
+    // pick up the newest snapshot on its own.
+    if (indexSaveRunningRef.current) return;
+    indexSaveRunningRef.current = true;
+    clearIndexRetryTimer();
+    try {
+      for (;;) {
+        const { notes: latestNotes, categories: latestCategories } = indexSaveStateRef.current;
+        const fingerprint = noteIndexFingerprint(latestNotes, latestCategories);
+        if (savedIndexFingerprintRef.current === fingerprint) break;
+        const index = latestNotes.map(({ id, title, tags, categoryId, sourcePath, pinned, order, createdAt, updatedAt }) => ({
+          id, title, tags, categoryId, sourcePath, pinned, order, createdAt, updatedAt,
+        }));
+        try {
+          await saveNoteIndex(index, latestCategories);
+        } catch (error) {
+          console.warn("Failed to save the note index:", error);
+          if (!indexSaveFailureNotifiedRef.current) {
+            indexSaveFailureNotifiedRef.current = true;
+            toast(t(langRef.current, "noteIndexSaveFailed"), "danger");
+          }
+          indexSaveRetryAttemptRef.current += 1;
+          const delay = Math.min(800 * 2 ** (indexSaveRetryAttemptRef.current - 1), 10_000);
+          clearIndexRetryTimer();
+          indexSaveRetryTimerRef.current = window.setTimeout(() => {
+            indexSaveRetryTimerRef.current = null;
+            void drainIndexSave();
+          }, delay);
+          break;
+        }
+        savedIndexFingerprintRef.current = fingerprint;
+        indexSaveFailureNotifiedRef.current = false;
+        indexSaveRetryAttemptRef.current = 0;
+      }
+    } finally {
+      indexSaveRunningRef.current = false;
+    }
+  }, [clearIndexRetryTimer]);
+
   useEffect(() => {
     if (!initialized) return;
-    const fingerprint = noteIndexFingerprint(notes, categories);
-    if (noteIndexFingerprintRef.current === fingerprint) return;
-    noteIndexFingerprintRef.current = fingerprint;
+    indexSaveStateRef.current = { notes, categories };
+    void drainIndexSave();
+  }, [notes, categories, initialized, drainIndexSave]);
 
-    const index = notes.map(({ id, title, tags, categoryId, sourcePath, pinned, order, createdAt, updatedAt }) => ({
-      id, title, tags, categoryId, sourcePath, pinned, order, createdAt, updatedAt,
-    }));
-    // Was a bare call: a rejected write turned into an unhandled rejection.
-    void saveNoteIndex(index, categories).catch((error) => {
-      console.warn("Failed to save the note index:", error);
-    });
-  }, [notes, categories, initialized]);
+  // Only reached when boot fell back to `index.backup.json`; consume once.
+  useEffect(() => {
+    if (!initialized) return;
+    if (takeNoteIndexRecoveryNotice()) {
+      toast(t(lang, "noteIndexRecoveredFromBackup"), "info");
+    }
+  }, [initialized, lang]);
 
   // Auto-save fonts
   useEffect(() => {
@@ -1069,12 +1139,50 @@ export default function App() {
    * Quit path. Flushes the active note first — the confirmation dialog promises
    * that pending edits reach disk, so the promise has to be real, not aspirational.
    */
+  const quittingRef = useRef(false);
+
+  /**
+   * Wait for the note index to reach disk before the process exits. Metadata-only
+   * edits (delete / rename / reorder) live in memory until this write lands, and
+   * the Rust `quit_app` command exits immediately.
+   */
+  const flushIndexBeforeQuit = useCallback(async () => {
+    const store = useNoteStore.getState();
+    indexSaveStateRef.current = { notes: store.notes, categories: store.categories };
+    clearIndexRetryTimer();
+    // Bounded: a retry is attempted immediately, then the quit proceeds even if
+    // the disk still refuses — a wedged write must not trap the user in the app.
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      if (indexSaveRunningRef.current) {
+        await flushNoteIndexWrites();
+      } else {
+        await drainIndexSave();
+        await flushNoteIndexWrites();
+      }
+      const { notes: latestNotes, categories: latestCategories } = indexSaveStateRef.current;
+      if (savedIndexFingerprintRef.current === noteIndexFingerprint(latestNotes, latestCategories)) break;
+      clearIndexRetryTimer();
+    }
+    clearIndexRetryTimer();
+  }, [clearIndexRetryTimer, drainIndexSave]);
+
+  /**
+   * Quit path. Flushes the active note first — the confirmation dialog promises
+   * that pending edits reach disk, so the promise has to be real, not aspirational.
+   * Then flushes the note index and settings before asking Rust to exit; the tray
+   * "quit" item routes here too through `app-quit-requested`.
+   */
   const handleQuit = useCallback(async () => {
-    const noteId = useNoteStore.getState().activeNoteId;
-    if (noteId) await flushActiveNote(noteId);
+    if (quittingRef.current) return;
+    quittingRef.current = true;
     try {
+      const noteId = useNoteStore.getState().activeNoteId;
+      if (noteId) await flushActiveNote(noteId);
+      await flushIndexBeforeQuit();
+      await flushSettingsWrites();
       await invoke("quit_app");
     } catch (error) {
+      quittingRef.current = false;
       console.error("Failed to quit the app:", error);
       const detail = error instanceof Error ? error.message : String(error);
       void alertDialog({
@@ -1084,7 +1192,18 @@ export default function App() {
         tone: "danger",
       });
     }
-  }, [lang]);
+  }, [flushIndexBeforeQuit, lang]);
+
+  // Tray "quit" and any other Rust-initiated quit go through the same flush
+  // path instead of exiting straight from the tray handler.
+  useEffect(() => {
+    const unlisten = listen("app-quit-requested", () => {
+      void handleQuit();
+    });
+    return () => {
+      void unlisten.then((fn) => fn());
+    };
+  }, [handleQuit]);
 
   // One left column for every view: the same width and the same collapsed flag
   // follow you from notes to todos to the workspace. The canvas and the graph

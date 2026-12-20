@@ -692,6 +692,9 @@ export type TranslationKeys = {
   externalEncodingUnsupported: string;
   externalRetry: string;
   externalLegacyCopyKept: string;
+  noteIndexSaveFailed: string;
+  noteIndexRecoveredFromBackup: string;
+  noteDeleteFailed: string;
   disabledNoAi: string;
   stickyNote: string;
   stickyEmptyHint: string;
@@ -1748,6 +1751,9 @@ const zh: TranslationKeys = {
   externalEncodingUnsupported: "该文件的编码无法安全写回，请另存为副本",
   externalRetry: "重试",
   externalLegacyCopyKept: "源文件与旧副本内容不同，旧副本已保留为独立笔记",
+  noteIndexSaveFailed: "笔记列表改动未能写入磁盘，正在重试…",
+  noteIndexRecoveredFromBackup: "主索引损坏，已从上一代备份恢复笔记列表",
+  noteDeleteFailed: "删除笔记失败，已恢复该笔记",
   disabledNoAi: "独立窗口不支持 AI 润色",
   stickyNote: "磁贴笔记",
   stickyEmptyHint: "双击此处开始编辑…",
@@ -2805,6 +2811,9 @@ const en: TranslationKeys = {
   externalEncodingUnsupported: "This file's encoding cannot be written back safely; save a copy instead",
   externalRetry: "Retry",
   externalLegacyCopyKept: "The source differs from the old copy, which was kept as its own note",
+  noteIndexSaveFailed: "Failed to save the note list to disk; retrying…",
+  noteIndexRecoveredFromBackup: "The main note index was damaged; the note list was restored from the previous backup",
+  noteDeleteFailed: "Failed to delete the note; it was restored",
   disabledNoAi: "AI polish is unavailable in the separate window",
   stickyNote: "Sticky Note",
   stickyEmptyHint: "Double-click to start writing…",

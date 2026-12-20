@@ -12,6 +12,7 @@ import {
   loadNoteContent,
   savePolishSnapshot,
   saveImageAttachment,
+  isNoteBeingDeleted,
 } from "@/utils/storage";
 import { useAiStore } from "@/stores/aiStore";
 import { NOTE_EXTERNAL_SAVE_EVENT } from "@/utils/ai/noteWrite";
@@ -193,6 +194,10 @@ const NoteEditor: React.FC<NoteEditorProps> = ({ onExportNote }) => {
   const doSave = useCallback(async () => {
     const noteId = activeNoteIdRef.current;
     if (!noteId || isSavingRef.current) return;
+    // A deleted note must not be written back (autosave timer, Ctrl+S or quit
+    // flush racing the delete). Silent: it is no longer a note the user has.
+    const noteStillExists = useNoteStore.getState().notes.some((note) => note.id === noteId);
+    if (!noteStillExists || isNoteBeingDeleted(noteId)) return;
     const contentToSave = getCurrentEditorContent();
     isSavingRef.current = true;
     setIsSaving(true);
@@ -274,7 +279,7 @@ const NoteEditor: React.FC<NoteEditorProps> = ({ onExportNote }) => {
       // Never resurrect a note that was just deleted (it may already live in the
       // recycle bin); writing it back would create an orphan .md file.
       const stillExists = useNoteStore.getState().notes.some((note) => note.id === prevId);
-      if (!stillExists) return;
+      if (!stillExists || isNoteBeingDeleted(prevId)) return;
       try {
         const result = await saveNoteContent(prevId, pendingContent);
         // Only clear the flag once the write landed, otherwise a failed save
