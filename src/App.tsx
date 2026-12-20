@@ -1053,7 +1053,7 @@ export default function App() {
     saveNoteContent(note.id, "");
   };
 
-  const createImportedNote = useCallback(async (filePath: string, content: string, savedContent: string) => {
+  const createImportedNote = useCallback(async (filePath: string, savedContent: string) => {
     const fileName = filePath.split(/[\\/]/).pop() || "imported";
     const title = fileName.replace(/\.(md|markdown|txt)$/i, "");
     const now = new Date().toISOString();
@@ -1069,7 +1069,6 @@ export default function App() {
       updatedAt: now,
     };
     await saveNoteContent(note.id, savedContent);
-    console.log("[import] saved", fileName, "raw length:", content.length, "id:", note.id);
     addNote(note);
   }, [activeCategoryId, addNote]);
 
@@ -1092,7 +1091,7 @@ export default function App() {
             .map((line) => line ? `<p>${escapeHtml(line)}</p>` : "<p><br></p>")
             .join("\n")
           : content;
-        await createImportedNote(filePath, content, savedContent);
+        await createImportedNote(filePath, savedContent);
         imported += 1;
       }
       // Only follow the files that actually landed: an empty switch to the note
