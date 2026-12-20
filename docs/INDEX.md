@@ -92,6 +92,8 @@
 | `verify-batch4.md` | 批次 4 验证报告：协作服务器限流与鉴权加固 | 动 `collab-server/` | 5.6 KB |
 | `test-plan-ai-optimization.md` | AI 优化的验收清单（每项给"失败特征"） | 回归 AI 优化改动 | 4.8 KB |
 | `plan-ai-capability-expansion.md` | AI 能力扩展路线图（第一波已定范围，未动代码） | 规划 AI 新能力时 | 12.2 KB |
+| `analysis-tree-index-persistence.md` | 资源管理器删除/重命名重启回退：`index.backup.json` 按覆盖度胜出 + 备份冻结 + 索引写盘未 flush | 动 `notes/index.json` 读写、删除/改名持久化、退出流程 | 18.9 KB |
+| `analysis-tree-space-key.md` | 树内联重命名输入空格被吞并误触折叠：树级 keydown 未排除输入框 + 未处理 IME | 动 `NoteTree.tsx` 键盘模型或内联重命名 | 15.7 KB |
 
 ## 4. 存档：不要当现状读
 
