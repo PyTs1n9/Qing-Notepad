@@ -18,7 +18,7 @@ import { useAiStore } from "@/stores/aiStore";
 import { NOTE_EXTERNAL_SAVE_EVENT } from "@/utils/ai/noteWrite";
 import type { EditorView } from "@codemirror/view";
 import { Save, Pin, FileDown, AppWindow } from "lucide-react";
-import { createStickyNote, closeStickyNote, isStickyOpen } from "@/utils/stickyManager";
+import { createStickyNote, closeStickyNote, isStickyOpen, reconcileStickyWindows, subscribeStickyOpen } from "@/utils/stickyManager";
 import { NOTE_WINDOW_MAIN_SAVED_EVENT, NOTE_WINDOW_SAVED_EVENT, openNoteWindow } from "@/utils/noteWindow";
 import { useEditorZoom } from "@/utils/editorZoom";
 import { registerNoteFlusher } from "@/utils/noteFlush";
@@ -176,14 +176,26 @@ const NoteEditor: React.FC<NoteEditorProps> = ({ onExportNote }) => {
     return mdContentRef.current;
   }, []);
 
-  // Track sticky window open state via polling (lightweight check)
+  // Track sticky window open state through the manager's events; the old 500ms
+  // poll kept a 2Hz timer alive for as long as a note stayed open.
   useEffect(() => {
     if (!activeNoteId) { setStickyOpen(false); return; }
     setStickyOpen(isStickyOpen(activeNoteId));
-    const timer = setInterval(() => {
-      setStickyOpen(isStickyOpen(activeNoteId));
-    }, 500);
-    return () => clearInterval(timer);
+    const unsubscribe = subscribeStickyOpen((noteId, open) => {
+      if (noteId === activeNoteId) setStickyOpen(open);
+    });
+    // Fallback for a sticky that vanished without `sticky:closed` (crash, torn
+    // down from outside): reconcile against live windows when focus returns.
+    const handleFocus = () => {
+      void reconcileStickyWindows().finally(() => {
+        if (activeNoteIdRef.current === activeNoteId) setStickyOpen(isStickyOpen(activeNoteId));
+      });
+    };
+    window.addEventListener("focus", handleFocus);
+    return () => {
+      unsubscribe();
+      window.removeEventListener("focus", handleFocus);
+    };
   }, [activeNoteId]);
 
   // Keep refs in sync with state
