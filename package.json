@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
+    "test": "vitest run",
     "tauri": "node scripts/tauri-with-cleanup.mjs",
     "collab:dev": "npm --prefix collab-server run dev",
     "collab:build": "npm --prefix collab-server run build",
@@ -91,6 +92,7 @@
     "@vitejs/plugin-react": "^4.6.0",
     "tailwindcss": "^4.3.1",
     "typescript": "~5.8.3",
-    "vite": "^7.0.4"
+    "vite": "^7.0.4",
+    "vitest": "^5.1.2"
   }
 }

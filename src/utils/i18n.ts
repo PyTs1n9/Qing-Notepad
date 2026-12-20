@@ -3188,7 +3188,8 @@ const en: TranslationKeys = {
   sidebarSearchIndexing: "Reading note bodies…",
 };
 
-const translations: Record<LangType, TranslationKeys> = { zh, en };
+/** Both language tables; exported so tests can assert key and placeholder parity. */
+export const translations: Record<LangType, TranslationKeys> = { zh, en };
 
 export function t(lang: LangType, key: keyof TranslationKeys): string {
   return translations[lang][key];
@@ -3201,7 +3202,9 @@ export function tWithParams(
 ): string {
   let result = translations[lang][key];
   for (const [k, v] of Object.entries(params)) {
-    result = result.replace(`{${k}}`, String(v));
+    // A replacer function keeps `$&` / `$1` inside a user-supplied value (a
+    // note title, a file path) literal instead of expanding them.
+    result = result.replace(`{${k}}`, () => String(v));
   }
   return result;
 }

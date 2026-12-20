@@ -91,6 +91,7 @@ npm run dev           # Frontend-only Vite server, fixed port 8787
 npm run tauri dev     # Full desktop dev mode: Vite + Tauri
 npx tsc --noEmit      # TypeScript check
 npm run build         # TypeScript + frontend production build
+npm test              # Vitest unit tests for pure frontend modules (node environment)
 npm run verify:webview        # WebView2 acceptance; leaves the window open
 npm run verify:webview:status # is a build still open, and is it current?
 npm run verify:webview:close  # close the open build (also unlocks the exe)
