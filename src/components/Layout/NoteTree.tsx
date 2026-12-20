@@ -32,6 +32,7 @@ import { useTabStore } from "@/stores/tabStore";
 import { useSettingsStore, type LangType } from "@/stores/settingsStore";
 import { t } from "@/utils/i18n";
 import { deleteNoteToTrash } from "@/utils/noteDeletion";
+import { isNativeTextMenuTarget } from "@/utils/contextMenu";
 import type { Note, NoteCategory } from "@/types";
 
 interface NoteTreeProps {
@@ -455,6 +456,9 @@ const NoteTree: React.FC<NoteTreeProps> = ({
   };
 
   const openContextMenu = (event: React.MouseEvent, row: TreeRow) => {
+    // A rename input inside the row owns its right-click: leave the native
+    // text menu alone instead of opening the row menu over it.
+    if (isNativeTextMenuTarget(event.target)) return;
     event.preventDefault();
     event.stopPropagation();
     setMenu({ x: event.clientX, y: event.clientY, row });
@@ -926,6 +930,8 @@ const NoteTree: React.FC<NoteTreeProps> = ({
         }}
         className="min-h-0 flex-1 overflow-y-auto px-2 pb-1"
         onContextMenu={(event) => {
+          // Right-click inside a rename input keeps the native text menu.
+          if (isNativeTextMenuTarget(event.target)) return;
           // Right-clicking empty space offers root-level creation.
           event.preventDefault();
           setMenu({ x: event.clientX, y: event.clientY, row: null });

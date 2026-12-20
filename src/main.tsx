@@ -7,10 +7,17 @@ import CanvasTileView from "./components/Canvas/CanvasTileView";
 import NoteWindowView from "./components/NoteWindow/NoteWindowView";
 import RootErrorBoundary from "./components/Layout/RootErrorBoundary";
 import WindowBindingLayer from "./components/Layout/WindowBindingLayer";
+import { isNativeTextMenuTarget } from "./utils/contextMenu";
 import "./index.css";
 
-// Disable the WebView's default context menu. A custom app menu can be mounted here later.
-window.addEventListener("contextmenu", (event) => event.preventDefault());
+// Suppress the WebView's default context menu outside text-editing surfaces.
+// Inputs, textareas and the editor (contenteditable) keep the native cut /
+// copy / paste menu; in-app menus (tree rows, tabs, sidebars) call
+// preventDefault on their own.
+window.addEventListener("contextmenu", (event) => {
+  if (isNativeTextMenuTarget(event.target)) return;
+  event.preventDefault();
+});
 
 /**
  * Startup failures never reach an error boundary: a module that throws while
