@@ -317,11 +317,45 @@ const NoteTree: React.FC<NoteTreeProps> = ({
     setExpandedFolderIds([...expandedIds, id]);
   };
 
+  // Form controls nested in a row own their keys; never let them reach the tree
+  // keyboard model.
+  const isEditableTarget = (target: EventTarget | null): boolean => {
+    const el = target as HTMLElement | null;
+    if (!el) return false;
+    if (el.isContentEditable) return true;
+    return Boolean(el.closest("input, textarea, select, [contenteditable='true']"));
+  };
+
+  // Inline rename field: keep every key inside the input, and let the IME own
+  // Space/Enter while a composition (e.g. pinyin candidates) is active.
+  const handleRenameKeyDown = (
+    event: React.KeyboardEvent<HTMLInputElement>,
+    finish: () => void,
+    cancel: () => void,
+  ) => {
+    event.stopPropagation();
+    if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
+    if (event.key === "Enter") {
+      event.preventDefault();
+      finish();
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      cancel();
+    }
+  };
+
   // Tree keyboard model: Enter/Space behave like a click, Left/Right fold and
   // unfold, Up/Down move focus between visible rows.
   const handleTreeKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    const rowElement = (event.target as HTMLElement | null)?.closest<HTMLElement>("[data-tree-row]");
-    if (!rowElement) return;
+    const target = event.target as HTMLElement | null;
+    const rowElement = target?.closest<HTMLElement>("[data-tree-row]");
+    if (!rowElement || !target) return;
+    // Only keys arriving from the focusable row itself are tree commands;
+    // focusable children (rename input, future controls) keep their own keys.
+    if (target !== rowElement) return;
+    if (isEditableTarget(target)) return;
+    // Never act on keys that belong to an active IME composition.
+    if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
     const index = Number(rowElement.dataset.treeRowIndex ?? "-1");
     const row = Number.isInteger(index) && index >= 0 ? rows[index] : undefined;
     if (!row) return;
@@ -775,13 +809,12 @@ const NoteTree: React.FC<NoteTreeProps> = ({
               onMouseDown={(event) => event.stopPropagation()}
               onChange={(event) => setEditingName(event.target.value)}
               onBlur={finishRename}
-              onKeyDown={(event) => {
-                if (event.key === "Enter") finishRename();
-                if (event.key === "Escape") {
+              onKeyDown={(event) =>
+                handleRenameKeyDown(event, finishRename, () => {
                   setEditingFolderId(null);
                   setEditingName("");
-                }
-              }}
+                })
+              }
               autoFocus
               className="min-w-0 flex-1 rounded border border-border bg-bg-primary px-1 py-0.5 text-xs text-text-primary outline-none"
             />
@@ -859,13 +892,12 @@ const NoteTree: React.FC<NoteTreeProps> = ({
               onDoubleClick={(event) => event.stopPropagation()}
               onChange={(event) => setEditingNoteTitle(event.target.value)}
               onBlur={finishNoteRename}
-              onKeyDown={(event) => {
-                if (event.key === "Enter") finishNoteRename();
-                if (event.key === "Escape") {
+              onKeyDown={(event) =>
+                handleRenameKeyDown(event, finishNoteRename, () => {
                   setEditingNoteId(null);
                   setEditingNoteTitle("");
-                }
-              }}
+                })
+              }
               autoFocus
               className="min-w-0 flex-1 rounded border border-border bg-bg-primary px-1 py-0.5 text-[13px] text-text-primary outline-none"
             />
