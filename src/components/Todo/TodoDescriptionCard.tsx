@@ -98,7 +98,7 @@ const TodoDescriptionCard: React.FC<TodoDescriptionCardProps> = ({
               cancel();
             }
           }}
-          className="w-full resize-none bg-transparent text-[13px] leading-relaxed text-text-primary
+          className="w-full resize-none bg-transparent text-compact leading-relaxed text-text-primary
             outline-none placeholder:text-text-muted"
         />
         <div className="mt-1 flex items-center justify-end gap-1">
@@ -110,7 +110,7 @@ const TodoDescriptionCard: React.FC<TodoDescriptionCardProps> = ({
               event.preventDefault();
               cancel();
             }}
-            className="flex h-6 items-center rounded-md px-2 text-[11px] text-text-muted
+            className="flex h-6 items-center rounded-md px-2 text-xs text-text-muted
               transition-colors hover:bg-bg-hover hover:text-text-primary"
           >
             {t(lang, "confirmNo")}
@@ -121,7 +121,7 @@ const TodoDescriptionCard: React.FC<TodoDescriptionCardProps> = ({
               event.preventDefault();
               commit();
             }}
-            className="flex h-6 items-center rounded-md px-2 text-[11px] text-accent-text
+            className="flex h-6 items-center rounded-md px-2 text-xs text-accent-text
               transition-colors hover:bg-accent-light"
           >
             {t(lang, "save")}
@@ -142,7 +142,7 @@ const TodoDescriptionCard: React.FC<TodoDescriptionCardProps> = ({
         transition-colors hover:border-accent/45"
     >
       <span
-        className={`block whitespace-pre-wrap break-words text-[13px] leading-relaxed transition-colors
+        className={`block whitespace-pre-wrap break-words text-compact leading-relaxed transition-colors
           ${completed ? "text-text-muted" : "text-text-secondary"}
           group-hover/desc:text-text-primary`}
       >

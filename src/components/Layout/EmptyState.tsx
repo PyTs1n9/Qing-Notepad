@@ -22,12 +22,12 @@ const EmptyState = ({ icon, title, description, hint, action }: EmptyStateProps)
     <div className="mb-2.5 flex h-10 w-10 items-center justify-center rounded-xl border border-border/60 bg-bg-secondary/60 text-text-muted">
       {icon}
     </div>
-    <p className="brand-face text-[15px] leading-snug text-text-primary">{title}</p>
+    <p className="brand-face text-heading-sm leading-snug text-text-primary">{title}</p>
     {description && (
       <p className="mt-1 max-w-[300px] text-xs leading-relaxed text-text-muted">{description}</p>
     )}
     {hint && (
-      <p className="mt-1.5 rounded-md border border-border/60 bg-bg-secondary/50 px-1.5 py-0.5 font-mono text-[11px] text-text-muted">
+      <p className="mt-1.5 rounded-md border border-border/60 bg-bg-secondary/50 px-1.5 py-0.5 font-mono text-xs text-text-muted">
         {hint}
       </p>
     )}

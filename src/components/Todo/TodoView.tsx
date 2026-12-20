@@ -263,7 +263,7 @@ const TodoTaskGroup = memo(function TodoTaskGroup({
               <span className="flex w-[34px] flex-shrink-0 justify-end">
                 {hasSubtasks && (
                   <span
-                    className="text-[11px] leading-none tabular-nums text-text-secondary"
+                    className="text-xs leading-none tabular-nums text-text-secondary"
                     title={`${doneSubtasks}/${subtasks.length} ${t(lang, "subtask")}`}
                     aria-label={`${doneSubtasks}/${subtasks.length} ${t(lang, "subtask")}`}
                   >
@@ -444,13 +444,13 @@ const TodoTaskGroup = memo(function TodoTaskGroup({
                           if (e.key === "Escape") actions.cancelEdit();
                         }}
                         onBlur={() => actions.confirmEdit()}
-                        className="flex-1 rounded border border-accent bg-bg-primary px-1 py-0.5 text-[13px]
+                        className="flex-1 rounded border border-accent bg-bg-primary px-1 py-0.5 text-compact
                           text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-1 focus:ring-accent"
                       />
                     ) : (
                       <span
                         onClick={() => actions.startEditing(subtask.id, subtask.title)}
-                        className={`flex-1 cursor-text rounded px-1 py-0.5 text-[13px] transition-colors hover:bg-bg-hover
+                        className={`flex-1 cursor-text rounded px-1 py-0.5 text-compact transition-colors hover:bg-bg-hover
                           text-text-secondary ${subtask.completed ? "line-through" : ""}`}
                         title={subtask.title}
                       >
@@ -561,7 +561,7 @@ const TodoCalendarPopover = memo(function TodoCalendarPopover({
                       <>
                         <div className="grid grid-cols-7 gap-1 mb-1">
                           {(lang === "zh" ? ["一", "二", "三", "四", "五", "六", "日"] : ["M", "T", "W", "T", "F", "S", "S"]).map((day, dayIndex) => (
-                            <div key={`${day}-${dayIndex}`} className="h-6 flex items-center justify-center text-[11px] text-text-muted">
+                            <div key={`${day}-${dayIndex}`} className="h-6 flex items-center justify-center text-xs text-text-muted">
                               {day}
                             </div>
                           ))}
@@ -662,7 +662,7 @@ const TodoCalendarPopover = memo(function TodoCalendarPopover({
                           actions.closeCalendar();
                         }}
                         className="mt-2 flex w-full items-center justify-center gap-1 rounded-md border border-border/60 py-1
-                          text-[11px] text-text-muted transition-colors hover:border-danger/40 hover:bg-danger/10 hover:text-danger"
+                          text-xs text-text-muted transition-colors hover:border-danger/40 hover:bg-danger/10 hover:text-danger"
                       >
                         <X size={11} />
                         {t(lang, "clearDueDate")}

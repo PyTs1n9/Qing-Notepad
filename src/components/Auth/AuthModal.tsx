@@ -183,7 +183,7 @@ export default function AuthModal({ open, onClose }: AuthModalProps) {
               <h1 id="auth-title" className="truncate text-sm font-semibold text-text-primary">
                 {user ? t(lang, "authAccount") : t(lang, "authWelcome")}
               </h1>
-              <p className="mt-0.5 truncate text-[11px] leading-4 text-text-muted">
+              <p className="mt-0.5 truncate text-xs leading-4 text-text-muted">
                 {user ? t(lang, "authSignedIn") : t(lang, "authSubtitle")}
               </p>
             </div>

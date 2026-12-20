@@ -318,13 +318,13 @@ export default function DropdownMenu({
                     <span className="flex items-center justify-between gap-2">
                       <span className="truncate">{entry.label}</span>
                       {entry.shortcut && (
-                        <kbd className="flex-shrink-0 text-[10px] font-normal text-text-muted">
+                        <kbd className="flex-shrink-0 text-2xs font-normal text-text-muted">
                           {entry.shortcut}
                         </kbd>
                       )}
                     </span>
                     {entry.hint && (
-                      <span className="mt-0.5 block text-[10px] leading-4 text-text-muted">
+                      <span className="mt-0.5 block text-xs leading-4 text-text-muted">
                         {entry.hint}
                       </span>
                     )}

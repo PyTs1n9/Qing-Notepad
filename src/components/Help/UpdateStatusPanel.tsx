@@ -56,7 +56,7 @@ export default function UpdateStatusPanel({
             style={{ width: `${percent ?? 0}%` }}
           />
         </div>
-        <p className="text-[11px] leading-4 text-text-muted">{t(lang, "updateRestartHint")}</p>
+        <p className="text-xs leading-4 text-text-muted">{t(lang, "updateRestartHint")}</p>
       </div>
     );
   }
@@ -73,7 +73,7 @@ export default function UpdateStatusPanel({
   if (phase === "ready") {
     return (
       <div className="space-y-2">
-        <p className="text-[11px] leading-4 text-text-muted">{t(lang, "updateReadyHint")}</p>
+        <p className="text-xs leading-4 text-text-muted">{t(lang, "updateReadyHint")}</p>
         <button
           type="button"
           onClick={onInstall}
@@ -94,7 +94,7 @@ export default function UpdateStatusPanel({
           <span>{t(lang, "updateInstallFailed")}</span>
         </div>
         {error && (
-          <p className="max-h-16 overflow-y-auto break-words text-[11px] leading-4 text-text-muted">
+          <p className="max-h-16 overflow-y-auto break-words text-xs leading-4 text-text-muted">
             {tWithParams(lang, "updateCheckErrorDetail", { detail: error })}
           </p>
         )}

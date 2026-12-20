@@ -259,7 +259,7 @@ const TrashModal: React.FC<TrashModalProps> = ({
                         <div className="truncate text-sm font-medium text-text-primary" title={entry.title}>
                           {entry.title || t(lang, "untitled")}
                         </div>
-                        <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-text-muted">
+                        <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-text-muted">
                           <span className="truncate">
                             {tWithParams(lang, "trashOriginalCategory", { category: getCategoryLabel(entry) })}
                           </span>

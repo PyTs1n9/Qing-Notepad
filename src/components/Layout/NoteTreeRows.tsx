@@ -158,7 +158,7 @@ export const TreeFolderRowView = memo(function TreeFolderRowView({
         )}
         {pinned && <Pin size={10} className="flex-shrink-0 text-accent-text" />}
         <span
-          className={`inline-flex h-[17px] min-w-[17px] flex-shrink-0 items-center justify-center rounded-full px-1.5 text-[10px] font-semibold leading-none tabular-nums
+          className={`inline-flex h-[17px] min-w-[17px] flex-shrink-0 items-center justify-center rounded-full px-1.5 text-2xs font-semibold leading-none tabular-nums
             ${isActive
               ? "bg-accent text-on-accent"
               : "border border-border/70 bg-bg-primary/70 text-text-muted"}`}
@@ -166,7 +166,7 @@ export const TreeFolderRowView = memo(function TreeFolderRowView({
           {noteCount}
         </span>
         {folderCount > 0 && virtual && (
-          <span className="flex-shrink-0 text-[10px] text-text-muted">{folderCount}</span>
+          <span className="flex-shrink-0 text-xs text-text-muted">{folderCount}</span>
         )}
       </div>
     </div>
@@ -255,11 +255,11 @@ export const TreeNoteRowView = memo(function TreeNoteRowView({
               )
             }
             autoFocus
-            className="min-w-0 flex-1 rounded border border-border bg-bg-primary px-1 py-0.5 text-[13px] text-text-primary outline-none"
+            className="min-w-0 flex-1 rounded border border-border bg-bg-primary px-1 py-0.5 text-compact text-text-primary outline-none"
           />
         ) : (
           <span
-            className="min-w-0 flex-1 truncate text-left text-[13px] font-medium"
+            className="min-w-0 flex-1 truncate text-left text-compact font-medium"
             title={title}
           >
             {title}

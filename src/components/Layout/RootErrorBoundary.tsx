@@ -61,15 +61,15 @@ export default class RootErrorBoundary extends Component<
           <h1 className="text-sm font-semibold text-text-primary">{t(lang, "appCrashedTitle")}</h1>
           <p className="mt-1.5 text-xs leading-5 text-text-muted">{t(lang, "appCrashedBody")}</p>
 
-          <pre className="mt-3 max-h-[220px] overflow-auto rounded-lg border border-border bg-bg-primary p-3 text-[11px] leading-4 text-danger">
+          <pre className="mt-3 max-h-[220px] overflow-auto rounded-lg border border-border bg-bg-primary p-3 text-xs leading-4 text-danger">
 {error.name}: {error.message}
           </pre>
 
           <details className="mt-2">
-            <summary className="cursor-pointer text-[11px] text-text-muted">
+            <summary className="cursor-pointer text-xs text-text-muted">
               {t(lang, "appCrashedDetails")}
             </summary>
-            <pre className="mt-1 max-h-[180px] overflow-auto whitespace-pre-wrap rounded-lg border border-border bg-bg-primary p-3 text-[10px] leading-4 text-text-muted">
+            <pre className="mt-1 max-h-[180px] overflow-auto whitespace-pre-wrap rounded-lg border border-border bg-bg-primary p-3 text-xs leading-4 text-text-muted">
 {error.stack ?? "—"}
             </pre>
           </details>

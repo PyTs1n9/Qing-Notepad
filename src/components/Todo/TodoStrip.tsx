@@ -119,7 +119,7 @@ const TodoStrip: React.FC = () => {
       leading={
         <>
           <ListChecks size={14} className="flex-shrink-0 text-accent-text" />
-          <span className="min-w-0 max-w-[150px] truncate text-[13px] font-semibold text-text-primary">
+          <span className="min-w-0 max-w-[150px] truncate text-compact font-semibold text-text-primary">
             {activeList?.name ?? t(lang, "todoTitle")}
           </span>
         </>
@@ -133,7 +133,7 @@ const TodoStrip: React.FC = () => {
                 type="button"
                 onClick={() => setFilter(option.value)}
                 aria-pressed={filter === option.value}
-                className={`h-full px-2 text-[11px] font-medium transition-colors cursor-pointer ${
+                className={`h-full px-2 text-xs font-medium transition-colors cursor-pointer ${
                   filter === option.value
                     ? "bg-accent text-on-accent"
                     : "text-text-secondary hover:bg-bg-hover hover:text-text-primary"
@@ -151,7 +151,7 @@ const TodoStrip: React.FC = () => {
               aria-expanded={openMenu === "filterPriority"}
               aria-haspopup="menu"
               title={`${t(lang, "priorityFilter")} · ${selectedPriorityFilterLabel}`}
-              className={`flex h-6 items-center gap-1 rounded-md border px-1.5 text-[11px] transition-colors cursor-pointer
+              className={`flex h-6 items-center gap-1 rounded-md border px-1.5 text-xs transition-colors cursor-pointer
                 hover:bg-bg-hover ${
                   priorityFilter === "all"
                     ? "border-border text-text-secondary hover:text-text-primary"
@@ -181,7 +181,7 @@ const TodoStrip: React.FC = () => {
                       setPriorityFilter(option.value);
                       setOpenMenu(null);
                     }}
-                    className={`w-full whitespace-nowrap px-2.5 py-1.5 text-left text-[11px] transition-colors cursor-pointer ${
+                    className={`w-full whitespace-nowrap px-2.5 py-1.5 text-left text-xs transition-colors cursor-pointer ${
                       priorityFilter === option.value
                         ? "bg-accent-light text-accent-text"
                         : "text-text-secondary hover:bg-bg-hover hover:text-text-primary"
@@ -196,7 +196,7 @@ const TodoStrip: React.FC = () => {
         </>
       }
     >
-      <div className="shell-strip__optional flex flex-shrink-0 items-center gap-2 text-[11px] text-text-muted">
+      <div className="shell-strip__optional flex flex-shrink-0 items-center gap-2 text-xs text-text-muted">
         <span className="tabular-nums">{completedCount}/{topLevelTodos.length}</span>
         <span aria-hidden="true" className="h-1 w-10 overflow-hidden rounded-full bg-bg-secondary">
           <span
@@ -225,7 +225,7 @@ const TodoStrip: React.FC = () => {
             if (event.key === "Escape") setTitle("");
           }}
           placeholder={t(lang, "addTaskPlaceholder")}
-          className="h-full min-w-0 flex-1 bg-transparent text-[13px] text-text-primary
+          className="h-full min-w-0 flex-1 bg-transparent text-compact text-text-primary
             outline-none placeholder:text-text-muted disabled:cursor-not-allowed"
         />
         <div className="relative flex-shrink-0" ref={taskPriorityRef}>
@@ -255,7 +255,7 @@ const TodoStrip: React.FC = () => {
                     setOpenMenu(null);
                     inputRef.current?.focus();
                   }}
-                  className={`flex w-full items-center gap-1.5 whitespace-nowrap px-2.5 py-1.5 text-left text-[11px] transition-colors cursor-pointer ${
+                  className={`flex w-full items-center gap-1.5 whitespace-nowrap px-2.5 py-1.5 text-left text-xs transition-colors cursor-pointer ${
                     priority === option.value
                       ? "bg-accent-light text-accent-text"
                       : "text-text-secondary hover:bg-bg-hover hover:text-text-primary"

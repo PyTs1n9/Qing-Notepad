@@ -203,14 +203,14 @@ const CommandPalette: React.FC<CommandPaletteProps> = ({
             aria-label={t(lang, "commandPaletteTitle")}
             className="min-w-0 flex-1 bg-transparent text-xs text-text-primary outline-none placeholder:text-text-muted"
           />
-          <kbd className="flex-shrink-0 rounded border border-border px-1 py-0.5 text-[10px] text-text-muted">
+          <kbd className="flex-shrink-0 rounded border border-border px-1 py-0.5 text-2xs text-text-muted">
             Esc
           </kbd>
         </div>
 
         <div ref={listRef} className="max-h-[46vh] min-h-0 overflow-y-auto p-1.5">
           {results.length === 0 ? (
-            <p className="px-2 py-3 text-center text-[11px] text-text-muted">
+            <p className="px-2 py-3 text-center text-xs text-text-muted">
               {t(lang, "commandPaletteEmpty")}
             </p>
           ) : (
@@ -230,9 +230,9 @@ const CommandPalette: React.FC<CommandPaletteProps> = ({
                   <span className="min-w-0 flex-1 truncate text-xs text-text-primary">
                     {command.title}
                   </span>
-                  <span className="flex-shrink-0 text-[10px] text-text-muted">{command.category}</span>
+                  <span className="flex-shrink-0 text-xs text-text-muted">{command.category}</span>
                   {command.source === "plugin" && (
-                    <span className="flex-shrink-0 rounded bg-bg-secondary px-1 py-0.5 text-[9px] uppercase tracking-wide text-text-muted">
+                    <span className="flex-shrink-0 rounded bg-bg-secondary px-1 py-0.5 text-xs uppercase tracking-wide text-text-muted">
                       {t(lang, "commandCategoryPlugin")}
                     </span>
                   )}
@@ -243,7 +243,7 @@ const CommandPalette: React.FC<CommandPaletteProps> = ({
           )}
         </div>
 
-        <div className="flex-shrink-0 border-t border-border px-3 py-1.5 text-[10px] text-text-muted">
+        <div className="flex-shrink-0 border-t border-border px-3 py-1.5 text-xs text-text-muted">
           {t(lang, "commandPaletteHint")}
         </div>
       </section>

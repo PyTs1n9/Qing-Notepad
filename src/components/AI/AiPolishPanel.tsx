@@ -265,7 +265,7 @@ const AiPolishPanel: React.FC<AiPolishPanelProps> = ({ onBack, onOpenSettings })
             type="button"
             onClick={() => setModelMenuOpen((open) => !open)}
             title={t(lang, "aiPolishModelLabel")}
-            className="flex cursor-pointer items-center gap-1 rounded-md border border-border bg-bg-secondary/30 px-2 py-1 text-[11px] text-text-secondary transition-colors hover:bg-bg-hover hover:text-text-primary"
+            className="flex cursor-pointer items-center gap-1 rounded-md border border-border bg-bg-secondary/30 px-2 py-1 text-xs text-text-secondary transition-colors hover:bg-bg-hover hover:text-text-primary"
           >
             <span className="max-w-[8rem] truncate">{activePolishOption?.label}</span>
             <ChevronDown
@@ -292,7 +292,7 @@ const AiPolishPanel: React.FC<AiPolishPanelProps> = ({ onBack, onOpenSettings })
                     <span className="w-full truncate text-xs font-medium text-text-primary">
                       {option.label}
                     </span>
-                    <span className="w-full truncate text-[10px] text-text-muted">
+                    <span className="w-full truncate text-xs text-text-muted">
                       {option.sub}
                     </span>
                   </button>
@@ -331,7 +331,7 @@ const AiPolishPanel: React.FC<AiPolishPanelProps> = ({ onBack, onOpenSettings })
                   key={item.id}
                   type="button"
                   onClick={() => selectAction(item.id)}
-                  className={`cursor-pointer rounded-full border px-2.5 py-1 text-[11px] transition-all active:scale-95 ${
+                  className={`cursor-pointer rounded-full border px-2.5 py-1 text-2xs transition-all active:scale-95 ${
                     item.id === action
                       ? "border-accent bg-accent-light font-medium text-accent-text"
                       : "border-border bg-bg-secondary/30 text-text-muted hover:bg-bg-hover hover:text-text-primary"
@@ -344,7 +344,7 @@ const AiPolishPanel: React.FC<AiPolishPanelProps> = ({ onBack, onOpenSettings })
 
             {/* Original passage */}
             <div className="rounded-xl border border-border/60 bg-bg-secondary/40 px-3 py-2 shadow-sm">
-              <div className="mb-1 text-[11px] font-medium text-text-muted">
+              <div className="mb-1 text-xs font-medium text-text-muted">
                 {t(lang, "aiDiffBefore")}
               </div>
               <div className="whitespace-pre-wrap text-xs leading-relaxed text-text-secondary">
@@ -360,7 +360,7 @@ const AiPolishPanel: React.FC<AiPolishPanelProps> = ({ onBack, onOpenSettings })
                     key={style.label}
                     type="button"
                     onClick={() => setInstruction(style.value)}
-                    className={`cursor-pointer rounded-full border px-2.5 py-1 text-[11px] transition-all active:scale-95 ${
+                    className={`cursor-pointer rounded-full border px-2.5 py-1 text-2xs transition-all active:scale-95 ${
                       instruction === style.value
                         ? "border-accent bg-accent-light text-accent-text"
                         : "border-border bg-bg-secondary/30 text-text-muted hover:bg-bg-hover hover:text-text-primary"
@@ -428,13 +428,13 @@ const AiPolishPanel: React.FC<AiPolishPanelProps> = ({ onBack, onOpenSettings })
                 className="overflow-hidden rounded-xl border border-border/60 shadow-sm"
               >
                 <div className="flex items-center gap-2 border-b border-border/60 bg-bg-secondary px-3 py-1.5">
-                  <span className="text-[11px] font-medium text-text-muted">
+                  <span className="text-xs font-medium text-text-muted">
                     {t(lang, "aiCardTitle")}
                   </span>
                   <button
                     type="button"
                     onClick={handleCopy}
-                    className="ml-auto inline-flex cursor-pointer items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] text-text-muted transition-colors hover:bg-bg-hover hover:text-text-primary"
+                    className="ml-auto inline-flex cursor-pointer items-center gap-1 rounded-md px-1.5 py-0.5 text-xs text-text-muted transition-colors hover:bg-bg-hover hover:text-text-primary"
                   >
                     <Copy size={11} />
                     {copied ? t(lang, "aiCardCopied") : t(lang, "aiCardCopy")}
@@ -451,7 +451,7 @@ const AiPolishPanel: React.FC<AiPolishPanelProps> = ({ onBack, onOpenSettings })
                   )}
                   {card.points.length > 0 && (
                     <div>
-                      <div className="mb-1 text-[11px] font-medium text-text-muted">
+                      <div className="mb-1 text-xs font-medium text-text-muted">
                         {t(lang, "aiCardPoints")}
                       </div>
                       <ul className="list-disc space-y-0.5 pl-4 text-xs leading-relaxed text-text-secondary">
@@ -463,13 +463,13 @@ const AiPolishPanel: React.FC<AiPolishPanelProps> = ({ onBack, onOpenSettings })
                   )}
                   {card.tags.length > 0 && (
                     <div className="flex flex-wrap items-center gap-1">
-                      <span className="text-[11px] font-medium text-text-muted">
+                      <span className="text-xs font-medium text-text-muted">
                         {t(lang, "aiCardTags")}
                       </span>
                       {card.tags.map((tag) => (
                         <span
                           key={tag}
-                          className="rounded-full bg-bg-hover px-1.5 py-0.5 text-[10px] text-text-muted"
+                          className="rounded-full bg-bg-hover px-1.5 py-0.5 text-2xs text-text-muted"
                         >
                           #{tag}
                         </span>
@@ -477,7 +477,7 @@ const AiPolishPanel: React.FC<AiPolishPanelProps> = ({ onBack, onOpenSettings })
                     </div>
                   )}
                 </div>
-                <div className="border-t border-border/60 px-3 py-1.5 text-[11px] leading-relaxed text-text-muted">
+                <div className="border-t border-border/60 px-3 py-1.5 text-xs leading-relaxed text-text-muted">
                   {t(lang, "aiActCardHint")}
                 </div>
               </motion.div>
@@ -490,7 +490,7 @@ const AiPolishPanel: React.FC<AiPolishPanelProps> = ({ onBack, onOpenSettings })
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.18, ease: "easeOut" }}
                 className="overflow-hidden rounded-xl border border-border/60 shadow-sm">
-                <div className="border-b border-border/60 bg-bg-secondary px-3 py-1.5 text-[11px] font-medium text-text-muted">
+                <div className="border-b border-border/60 bg-bg-secondary px-3 py-1.5 text-xs font-medium text-text-muted">
                   {t(lang, "aiDiffAfter")}
                 </div>
                 <div className="divide-y divide-transparent px-2 py-1.5">

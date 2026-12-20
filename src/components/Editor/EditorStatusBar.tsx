@@ -142,7 +142,7 @@ export default function EditorStatusBar({
       // toolbar promises arrow-key navigation between controls only.
       role="group"
       aria-label={t(lang, "statusBarLabel")}
-      className="flex h-7 shrink-0 items-center gap-2 overflow-hidden border-t border-border px-4 text-[11px] leading-none text-text-muted"
+      className="flex h-7 shrink-0 items-center gap-2 overflow-hidden border-t border-border px-4 text-xs leading-none text-text-muted"
     >
       <button
         type="button"

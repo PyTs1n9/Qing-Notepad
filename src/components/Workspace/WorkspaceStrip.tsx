@@ -203,7 +203,7 @@ const WorkspaceStrip: React.FC = () => {
         activeDocument ? (
           <>
             <span
-              className="flex h-6 flex-shrink-0 items-center gap-1 rounded-md px-1.5 text-[11px] text-text-muted"
+              className="flex h-6 flex-shrink-0 items-center gap-1 rounded-md px-1.5 text-xs text-text-muted"
               title={t(lang, "onlineUsers")}
             >
               <Users size={12} />
@@ -270,15 +270,15 @@ const WorkspaceStrip: React.FC = () => {
                 }
               }}
               aria-label={t(lang, "cloudDocumentName")}
-              className="h-6 min-w-0 flex-1 rounded border border-accent/40 bg-bg-primary/60 px-1.5 text-[13px] font-semibold text-text-primary outline-none"
+              className="h-6 min-w-0 flex-1 rounded border border-accent/40 bg-bg-primary/60 px-1.5 text-compact font-semibold text-text-primary outline-none"
             />
           ) : (
-            <span className="min-w-0 max-w-[240px] truncate text-[13px] font-semibold text-text-primary">
+            <span className="min-w-0 max-w-[240px] truncate text-compact font-semibold text-text-primary">
               {activeDocument.title}
             </span>
           )}
           <span
-            className={`shell-strip__optional flex-shrink-0 rounded border px-1.5 py-0.5 text-[11px] font-medium ${
+            className={`shell-strip__optional flex-shrink-0 rounded border px-1.5 py-0.5 text-xs font-medium ${
               PUBLICATION_TONE[activeDocument.publicationStatus] ?? PUBLICATION_TONE.draft
             }`}
           >
@@ -297,16 +297,16 @@ const WorkspaceStrip: React.FC = () => {
               onClick={() => selectDocument(null)}
               title={t(lang, "overviewBackToOverview")}
               aria-label={t(lang, "overviewBackToOverview")}
-              className="min-w-0 max-w-[220px] truncate rounded text-left text-[13px] font-semibold text-text-primary transition-colors hover:text-accent-text"
+              className="min-w-0 max-w-[220px] truncate rounded text-left text-compact font-semibold text-text-primary transition-colors hover:text-accent-text"
             >
               {activeWorkspace.name}
             </button>
           ) : (
-            <span className="min-w-0 max-w-[220px] truncate text-[13px] font-semibold text-text-primary">
+            <span className="min-w-0 max-w-[220px] truncate text-compact font-semibold text-text-primary">
               {t(lang, "workspaceTitle")}
             </span>
           )}
-          <span className="shell-strip__optional flex-shrink-0 text-[11px] text-text-muted">
+          <span className="shell-strip__optional flex-shrink-0 text-xs text-text-muted">
             <span className="tabular-nums">{documents.length}</span> {t(lang, "workspaceDocuments")}
           </span>
         </>

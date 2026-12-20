@@ -257,7 +257,7 @@ const ModelPicker: React.FC<ModelPickerProps> = ({ onManageModels }) => {
           title={activeRow ? `${chipLabel} · ${t(lang, "aiModelLabel")}` : t(lang, "aiModelLabel")}
           aria-haspopup="listbox"
           aria-expanded={open}
-          className="ai-model-chip flex max-w-[160px] cursor-pointer items-center gap-1 rounded-full border border-border/60 bg-bg-secondary/50 px-2 py-1 text-[11px] text-text-muted transition-all hover:border-accent/40 hover:text-text-primary active:scale-95"
+          className="ai-model-chip flex max-w-[160px] cursor-pointer items-center gap-1 rounded-full border border-border/60 bg-bg-secondary/50 px-2 py-1 text-2xs text-text-muted transition-all hover:border-accent/40 hover:text-text-primary active:scale-95"
         >
           {chipBrand ? (
             <ModelBrandIcon brand={chipBrand} className="text-text-primary" />
@@ -268,7 +268,7 @@ const ModelPicker: React.FC<ModelPickerProps> = ({ onManageModels }) => {
           )}
           <span className="ai-model-chip__label truncate">{chipLabel}</span>
           {!localSelected && activeRow?.supportsThinking && (
-            <span className="ai-model-chip__level flex-shrink-0 rounded-full bg-bg-hover px-1 text-[10px] leading-4 text-text-muted">
+            <span className="ai-model-chip__level flex-shrink-0 rounded-full bg-bg-hover px-1 text-2xs leading-4 text-text-muted">
               {t(lang, THINKING_LABEL[thinkingLevel])}
             </span>
           )}
@@ -304,7 +304,7 @@ const ModelPicker: React.FC<ModelPickerProps> = ({ onManageModels }) => {
               >
                 <div
                   onMouseEnter={clearFlyout}
-                  className="px-3 pb-1 pt-0.5 text-[10px] font-medium text-text-muted"
+                  className="px-3 pb-1 pt-0.5 text-xs font-medium text-text-muted"
                 >
                   {t(lang, "aiModelSection")}
                 </div>
@@ -324,7 +324,7 @@ const ModelPicker: React.FC<ModelPickerProps> = ({ onManageModels }) => {
                   <XiaoQingMark size={13} className="mt-0.5 flex-shrink-0" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-xs">{t(lang, "aiModelLocal")}</span>
-                    <span className="block truncate text-[10px] text-text-muted">
+                    <span className="block truncate text-xs text-text-muted">
                       {t(lang, "aiModelLocalSub")}
                     </span>
                   </span>
@@ -332,7 +332,7 @@ const ModelPicker: React.FC<ModelPickerProps> = ({ onManageModels }) => {
                 </button>
 
                 {rows.length === 0 && (
-                  <div className="px-3 py-2 text-[11px] leading-relaxed text-text-muted">
+                  <div className="px-3 py-2 text-xs leading-relaxed text-text-muted">
                     {t(lang, "aiModelNoEndpoint")}
                   </div>
                 )}
@@ -374,7 +374,7 @@ const ModelPicker: React.FC<ModelPickerProps> = ({ onManageModels }) => {
                             <Brain size={10} className="flex-shrink-0 text-text-muted" />
                           )}
                         </span>
-                        <span className="block truncate text-[10px] text-text-muted">
+                        <span className="block truncate text-xs text-text-muted">
                           {row.endpointName}
                         </span>
                       </span>
@@ -420,7 +420,7 @@ const ModelPicker: React.FC<ModelPickerProps> = ({ onManageModels }) => {
                   }}
                   className="fixed z-[72] rounded-xl border border-border bg-bg-primary py-1 shadow-xl"
                 >
-                  <div className="px-3 pb-1 pt-0.5 text-[10px] font-medium text-text-muted">
+                  <div className="px-3 pb-1 pt-0.5 text-xs font-medium text-text-muted">
                     {t(lang, "aiThinkingTitle")}
                   </div>
                   {THINKING_ORDER.map((level) => {
@@ -441,7 +441,7 @@ const ModelPicker: React.FC<ModelPickerProps> = ({ onManageModels }) => {
                           <span className="block truncate text-xs">
                             {t(lang, THINKING_LABEL[level])}
                           </span>
-                          <span className="block truncate text-[10px] text-text-muted">
+                          <span className="block truncate text-xs text-text-muted">
                             {t(lang, THINKING_EFFECT[level])}
                           </span>
                         </span>

@@ -261,6 +261,23 @@
   --color-qing-mark-bg: #2c4a57;
   --color-qing-mark-page: #faf4e6;
   --color-qing-mark-fold: #16333f;
+  /* Type scale (P2-3): four body steps plus display headings, no arbitrary
+     `text-[Npx]` in components (`npm run verify:ui-polish` asserts that).
+     9-11px sat below a comfortable desktop reading floor, so the ladder is:
+       text-2xs (11px)     badges, counters, kbd, micro chips — never prose
+       text-xs  (12px)     auxiliary labels, hints, status text (Tailwind built-in)
+       text-compact (13px) dense rows, menus, tabs, tree rows
+       text-sm  (14px)     body / primary row text (Tailwind built-in)
+       text-heading-sm (15px) / text-heading-md (17px) / text-heading (19px)
+                           brand-face display titles; the 17px step is the
+                           narrow-width override for the 19px page title
+     Line-height is left to the existing `leading-*` utilities / parent, so the
+     migration does not shift vertical rhythm. */
+  --text-2xs: 11px;
+  --text-compact: 13px;
+  --text-heading-sm: 15px;
+  --text-heading-md: 17px;
+  --text-heading: 19px;
 }
 
 /* Dark Theme */
@@ -1666,7 +1683,7 @@
   margin-inline-start: 0;
   opacity: 0;
   /* Same size and weight as a canvas name: it is a row, not a caption. */
-  font-size: 13px;
+  font-size: var(--text-compact);
   font-weight: 500;
   white-space: nowrap;
   transition:
@@ -1697,7 +1714,7 @@
   margin-inline: 0.375rem;
   padding-inline: 0;
   opacity: 0;
-  font-size: 10px;
+  font-size: var(--text-xs);
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -1776,7 +1793,7 @@
   height: 2rem;
   margin-inline: 0.375rem;
   padding-inline: 0;
-  font-size: 12px;
+  font-size: var(--text-xs);
   font-weight: 400;
   color: var(--color-text-muted);
 }
@@ -1788,7 +1805,7 @@
   height: 1.75rem;
   margin-inline: 0.375rem;
   padding-inline: 0;
-  font-size: 12px;
+  font-size: var(--text-xs);
   font-weight: 400;
   color: var(--color-text-muted);
 }
@@ -1879,7 +1896,7 @@
     inset 0 1px 2px color-mix(in srgb, #000 10%, transparent),
     inset 0 -1px 0 color-mix(in srgb, #fff 45%, transparent);
   color: var(--color-text-secondary);
-  font-size: 12px;
+  font-size: var(--text-xs);
   font-weight: 600;
   transition:
     background-color var(--dur-fast) var(--ease-out),
@@ -1950,7 +1967,7 @@
   /* A canvas name is a list item, not a caption: 13px/500 is the size the eye
      reads a sidebar row at, and it is what makes the 248px panel look like a
      list rather than a legend for the chips. */
-  font-size: 13px;
+  font-size: var(--text-compact);
   font-weight: 500;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -2990,7 +3007,7 @@ li:has(> p:first-child > .markdown-task-checkbox:checked) {
 
 .sticky-mode .sticky-content {
   padding: 8px 12px;
-  font-size: 13px;
+  font-size: var(--text-compact);
   line-height: 1.5;
   cursor: text;
   caret-color: var(--color-accent-text);
@@ -3015,9 +3032,9 @@ li:has(> p:first-child > .markdown-task-checkbox:checked) {
 }
 
 /* Compact typography in sticky mode */
-.sticky-mode .sticky-content h1 { font-size: 16px; font-weight: 700; margin-bottom: 6px; }
-.sticky-mode .sticky-content h2 { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
-.sticky-mode .sticky-content h3 { font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+.sticky-mode .sticky-content h1 { font-size: var(--text-base); font-weight: 700; margin-bottom: 6px; }
+.sticky-mode .sticky-content h2 { font-size: var(--text-sm); font-weight: 600; margin-bottom: 4px; }
+.sticky-mode .sticky-content h3 { font-size: var(--text-compact); font-weight: 600; margin-bottom: 4px; }
 .sticky-mode .sticky-content p { margin-bottom: 4px; }
 .sticky-mode .sticky-content ul,
 .sticky-mode .sticky-content ol { padding-left: 18px; margin-bottom: 4px; }
@@ -3033,7 +3050,7 @@ li:has(> p:first-child > .markdown-task-checkbox:checked) {
   background: var(--color-bg-secondary);
   padding: 1px 4px;
   border-radius: 3px;
-  font-size: 12px;
+  font-size: var(--text-xs);
 }
 .sticky-mode .sticky-content pre {
   background: var(--color-bg-secondary);
@@ -3981,7 +3998,7 @@ span.cm-md-code-lang {
      the code is the content. 11px is the floor of the 11-12px range - at 12 the
      lowercase run starts to compete with the `--code-font-size` line above it. */
   font-family: var(--editor-font-mono);
-  font-size: 11px;
+  font-size: var(--text-2xs);
   line-height: 1.5;
   color: var(--color-text-secondary);
   /* Transparent, not a plate: the label overlaps the end of a long last line,
@@ -4079,7 +4096,7 @@ div.cm-code-lang-menu {
     0 20px 25px -5px rgb(0 0 0 / 20%),
     0 8px 10px -6px rgb(0 0 0 / 20%);
   font-family: var(--editor-font-mono);
-  font-size: 12px;
+  font-size: var(--text-xs);
   line-height: 1.5;
   color: var(--color-text-secondary);
   animation: cm-code-lang-menu-in var(--dur-base) var(--ease-out) both;
@@ -4284,7 +4301,7 @@ body.cm-md-table-dragging * {
   border: 1px solid var(--color-border);
   background-color: var(--color-bg-secondary);
   color: var(--color-text-primary);
-  font-size: 11px;
+  font-size: var(--text-2xs);
   line-height: 1.4;
   font-variant-numeric: tabular-nums;
   pointer-events: none;
@@ -4480,7 +4497,7 @@ body.cm-md-table-dragging * {
   }
 
   .plugin-detail-title {
-    font-size: 17px;
+    font-size: var(--text-heading-md);
   }
 
   .plugin-detail-actions {

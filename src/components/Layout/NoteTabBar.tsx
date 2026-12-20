@@ -675,7 +675,7 @@ const NoteTabBar = ({ onExportNote }: NoteTabBarProps) => {
                   }
                   : null),
               }}
-              className={`group relative flex h-7 select-none items-center gap-1.5 rounded-lg px-2.5 text-[13px] transition-[background-color,color,box-shadow,transform] duration-150 ease-out ${
+              className={`group relative flex h-7 select-none items-center gap-1.5 rounded-lg px-2.5 text-compact transition-[background-color,color,box-shadow,transform] duration-150 ease-out ${
                 dragging ? "cursor-grabbing" : "cursor-pointer"
               } ${
                 active
@@ -786,7 +786,7 @@ const NoteTabBar = ({ onExportNote }: NoteTabBarProps) => {
             }}
           >
             {t(lang, "closeTab")}
-            <kbd className="text-[10px] font-normal text-text-muted">Ctrl+W</kbd>
+            <kbd className="text-2xs font-normal text-text-muted">Ctrl+W</kbd>
           </button>
           <button
             type="button"

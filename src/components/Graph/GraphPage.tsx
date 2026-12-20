@@ -194,7 +194,7 @@ const OverlayGroup: React.FC<OverlayGroupProps> = ({ id, title, aside, children 
   >
     <h4
       id={`${id}-label`}
-      className="mb-1.5 flex items-center gap-2 px-1 text-[11px] font-medium leading-4 text-text-muted"
+      className="mb-1.5 flex items-center gap-2 px-1 text-xs font-medium leading-4 text-text-muted"
     >
       <span className="min-w-0 truncate">{title}</span>
       {aside}
@@ -809,7 +809,7 @@ const GraphPageInner: React.FC<GraphPageProps> = ({ setCurrentView }) => {
             <button
               type="button"
               onClick={handleRefresh}
-              className="flex-shrink-0 rounded border border-border px-1.5 py-0.5 text-[11px] text-text-primary hover:bg-bg-hover"
+              className="flex-shrink-0 rounded border border-border px-1.5 py-0.5 text-xs text-text-primary hover:bg-bg-hover"
             >
               {t(lang, "retry")}
             </button>
@@ -927,14 +927,14 @@ const GraphPageInner: React.FC<GraphPageProps> = ({ setCurrentView }) => {
             }`}
           >
             <header className="flex h-8 flex-shrink-0 items-center gap-1.5 border-b border-border/60 px-2.5">
-              <h3 className="min-w-0 flex-1 truncate text-[11px] font-medium leading-4 text-text-muted">
+              <h3 className="min-w-0 flex-1 truncate text-xs font-medium leading-4 text-text-muted">
                 {t(lang, "graphPanelTitle")}
               </h3>
               <span
                 // `auto` only because of its `title` tooltip: the panel around
                 // it is `pointer-events-none`, and a hover-only affordance
                 // still needs to be hit testable to work.
-                className="pointer-events-auto flex-shrink-0 text-[11px] leading-4 tabular-nums text-text-muted"
+                className="pointer-events-auto flex-shrink-0 text-xs leading-4 tabular-nums text-text-muted"
                 title={tWithParams(lang, "graphNodesCount", { count: filteredNodes.length })}
               >
                 {filteredNodes.length}
@@ -969,14 +969,14 @@ const GraphPageInner: React.FC<GraphPageProps> = ({ setCurrentView }) => {
               <OverlayGroup id="graph-group-vaults" title={t(lang, "graphVaults")}>
                 {records.length === 0 ? (
                   <>
-                    <p className="px-1 text-[11px] leading-4 text-text-muted">
+                    <p className="px-1 text-xs leading-4 text-text-muted">
                       {t(lang, "graphEmptyTitle")}
                     </p>
                     <button
                       type="button"
                       onClick={() => void handleAddFolder()}
                       disabled={busy}
-                      className="mt-1 flex items-center gap-1 rounded-md px-1 py-0.5 text-[11px] text-accent-text hover:underline disabled:opacity-60"
+                      className="mt-1 flex items-center gap-1 rounded-md px-1 py-0.5 text-xs text-accent-text hover:underline disabled:opacity-60"
                     >
                       <FolderPlus size={12} strokeWidth={1.8} aria-hidden="true" />
                       {t(lang, "graphAddFolder")}
@@ -1010,7 +1010,7 @@ const GraphPageInner: React.FC<GraphPageProps> = ({ setCurrentView }) => {
                                 {record.name}
                               </span>
                               <span
-                                className="block truncate text-[11px] leading-4 text-text-muted"
+                                className="block truncate text-xs leading-4 text-text-muted"
                                 title={scanTime ? tWithParams(lang, "graphLastScan", { time: scanTime }) : undefined}
                               >
                                 {record.fileCount}
@@ -1033,7 +1033,7 @@ const GraphPageInner: React.FC<GraphPageProps> = ({ setCurrentView }) => {
                     })}
                   </ul>
                 )}
-                {vaultError ? <p className="mt-1 px-1 text-[11px] text-danger">{vaultError}</p> : null}
+                {vaultError ? <p className="mt-1 px-1 text-xs text-danger">{vaultError}</p> : null}
               </OverlayGroup>
 
               {/* Full-bleed rule: `-mx-2.5` cancels the container's `px-2.5` so
@@ -1104,12 +1104,12 @@ const GraphPageInner: React.FC<GraphPageProps> = ({ setCurrentView }) => {
                   >
                     <span
                       id="graph-group-filters-tags-label"
-                      className="mb-1 block px-1 text-[11px] leading-4 text-text-muted"
+                      className="mb-1 block px-1 text-xs leading-4 text-text-muted"
                     >
                       {t(lang, "graphFilterTags")}
                     </span>
                     {availableTags.length === 0 ? (
-                      <p className="px-1 text-[11px] leading-4 text-text-muted">{t(lang, "graphNoTags")}</p>
+                      <p className="px-1 text-xs leading-4 text-text-muted">{t(lang, "graphNoTags")}</p>
                     ) : (
                       <div className="mt-1 flex flex-wrap gap-1">
                         {availableTags.map((tag) => {
@@ -1126,7 +1126,7 @@ const GraphPageInner: React.FC<GraphPageProps> = ({ setCurrentView }) => {
                                     : [...filter.tags, tag],
                                 })
                               }
-                              className={`rounded-full border px-2 py-0.5 text-[11px] transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out)] ${
+                              className={`rounded-full border px-2 py-0.5 text-2xs transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out)] ${
                                 active
                                   ? "border-transparent bg-accent-light text-accent-text"
                                   : "border-border text-text-muted hover:bg-bg-hover hover:text-text-primary"
@@ -1158,7 +1158,7 @@ const GraphPageInner: React.FC<GraphPageProps> = ({ setCurrentView }) => {
                         // cannot pull focus back to `<body>`.
                         filterFirstRef.current?.focus();
                       }}
-                      className="mt-1.5 flex items-center gap-1 rounded-md px-1 py-0.5 text-[11px] text-accent-text hover:underline"
+                      className="mt-1.5 flex items-center gap-1 rounded-md px-1 py-0.5 text-xs text-accent-text hover:underline"
                     >
                       <X size={12} strokeWidth={2} aria-hidden="true" />
                       {t(lang, "graphClearFilters")}
@@ -1174,7 +1174,7 @@ const GraphPageInner: React.FC<GraphPageProps> = ({ setCurrentView }) => {
                 id="graph-group-nodes"
                 title={t(lang, "graphNodeList")}
                 aside={
-                  <span className="ml-auto text-[11px] leading-4 tabular-nums text-text-muted">
+                  <span className="ml-auto text-xs leading-4 tabular-nums text-text-muted">
                     {filteredNodes.length}
                   </span>
                 }
@@ -1204,7 +1204,7 @@ const GraphPageInner: React.FC<GraphPageProps> = ({ setCurrentView }) => {
             className="graph-panel-in absolute left-3 top-3 flex h-8 items-center gap-1.5 rounded-lg border border-border bg-bg-secondary/85 px-2 text-text-muted transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out)] hover:bg-bg-hover hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
             <PanelLeftOpen size={14} strokeWidth={1.8} aria-hidden="true" />
-            <span className="text-[11px] font-medium tabular-nums" aria-hidden="true">
+            <span className="text-xs font-medium tabular-nums" aria-hidden="true">
               {filteredNodes.length}
             </span>
           </button>
@@ -1230,7 +1230,7 @@ const GraphPageInner: React.FC<GraphPageProps> = ({ setCurrentView }) => {
             <header className="pointer-events-auto flex flex-shrink-0 items-start gap-2 border-b border-border/60 px-2.5 py-2">
               <div className="min-w-0 flex-1">
                 <h2 className="truncate text-sm font-semibold leading-5 text-text-primary">{selectedNode.title}</h2>
-                <p className="truncate text-[11px] text-text-muted">
+                <p className="truncate text-xs text-text-muted">
                   {selectedNode.kind === "dangling"
                     ? t(lang, "graphDanglingNode")
                     : selectedNode.kind === "native"
@@ -1249,7 +1249,7 @@ const GraphPageInner: React.FC<GraphPageProps> = ({ setCurrentView }) => {
                    * accent-text on bg-hover is 4.47:1 in the dark theme, hence
                    * the hover override to text-primary.
                    */
-                  className="flex-shrink-0 rounded-md px-2 py-1 text-[11px] font-medium text-accent-text transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out)] hover:bg-bg-hover hover:text-text-primary"
+                  className="flex-shrink-0 rounded-md px-2 py-1 text-xs font-medium text-accent-text transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out)] hover:bg-bg-hover hover:text-text-primary"
                 >
                   {t(lang, "graphOpenInEditor")}
                 </button>
@@ -1330,12 +1330,12 @@ const GraphPageInner: React.FC<GraphPageProps> = ({ setCurrentView }) => {
             </div>
 
             <div className="pointer-events-auto flex-shrink-0 border-t border-border/60 px-2.5 py-2">
-              <h3 className="mb-1 text-[11px] font-medium leading-4 text-text-muted">
+              <h3 className="mb-1 text-xs font-medium leading-4 text-text-muted">
                 {t(lang, "graphBacklinks")}
                 <span className="ml-1 tabular-nums">{backlinks.length}</span>
               </h3>
               {backlinks.length === 0 ? (
-                <p className="text-[11px] text-text-muted">{t(lang, "graphNoBacklinks")}</p>
+                <p className="text-xs text-text-muted">{t(lang, "graphNoBacklinks")}</p>
               ) : (
                 <ul className="flex max-h-40 flex-col gap-1 overflow-y-auto overscroll-contain max-md:max-h-24">
                   {backlinks.map(({ node, references }) => (
@@ -1344,7 +1344,7 @@ const GraphPageInner: React.FC<GraphPageProps> = ({ setCurrentView }) => {
                         type="button"
                         onClick={() => handleSelect(node.id)}
                         onDoubleClick={() => activateNode(node.id)}
-                        className="w-full rounded-md px-1.5 py-1 text-left text-[11px] text-text-primary hover:bg-bg-hover"
+                        className="w-full rounded-md px-1.5 py-1 text-left text-xs text-text-primary hover:bg-bg-hover"
                       >
                         <span className="block truncate">{node.title}</span>
                         {references.map((reference) => (

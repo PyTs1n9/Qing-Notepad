@@ -221,7 +221,7 @@ export default function StorageSection({ lang }: { lang: LangType }) {
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="text-sm font-semibold text-text-primary">{t(lang, "storageCurrent")}</h3>
               {location && (
-                <span className="rounded-full bg-bg-hover px-2 py-0.5 text-[11px] font-medium text-text-muted">
+                <span className="rounded-full bg-bg-hover px-2 py-0.5 text-2xs font-medium text-text-muted">
                   {location.custom ? t(lang, "storageBadgeCustom") : t(lang, "storageBadgeDefault")}
                 </span>
               )}

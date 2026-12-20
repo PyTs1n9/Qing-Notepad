@@ -346,12 +346,12 @@ const TodoSidebar: React.FC = () => {
           counters that used to live in a hero block are folded in here so this
           border sits on one continuous line across the shell. */}
       <div className="relative flex h-9 flex-shrink-0 items-center justify-between gap-2 border-b border-border px-3">
-        <h2 className="min-w-0 truncate text-[11px] font-semibold uppercase tracking-[0.08em] text-text-muted">
+        <h2 className="min-w-0 truncate text-xs font-semibold uppercase tracking-[0.08em] text-text-muted">
           {t(lang, "todoLists")}
         </h2>
         <div ref={createAnchorRef} className="flex flex-shrink-0 items-center gap-1.5">
           <span
-            className="flex items-center gap-1 text-[11px] font-semibold leading-none tabular-nums"
+            className="flex items-center gap-1 text-xs font-semibold leading-none tabular-nums"
             title={`${t(lang, "filterActive")} ${pendingCount} · ${t(lang, "filterCompleted")} ${completedCount}`}
           >
             <span className="text-accent-text">{pendingCount}</span>
@@ -387,7 +387,7 @@ const TodoSidebar: React.FC = () => {
                 rounded-lg border border-border bg-bg-primary p-2 shadow-lg"
             >
               <div className="mb-1.5 flex items-center justify-between gap-1 px-0.5">
-                <span className="truncate text-[11px] font-semibold text-text-primary">
+                <span className="truncate text-xs font-semibold text-text-primary">
                   {t(lang, "newTodoList")}
                 </span>
                 <button
@@ -416,7 +416,7 @@ const TodoSidebar: React.FC = () => {
                 <button
                   type="button"
                   onClick={closeCreate}
-                  className="h-7 rounded-md px-2 text-[11px] text-text-secondary hover:bg-bg-hover hover:text-text-primary"
+                  className="h-7 rounded-md px-2 text-xs text-text-secondary hover:bg-bg-hover hover:text-text-primary"
                 >
                   {t(lang, "confirmNo")}
                 </button>
@@ -424,7 +424,7 @@ const TodoSidebar: React.FC = () => {
                   type="button"
                   onClick={confirmCreate}
                   disabled={!newListName.trim()}
-                  className="flex h-7 items-center gap-1 rounded-md bg-accent px-2.5 text-[11px] font-medium
+                  className="flex h-7 items-center gap-1 rounded-md bg-accent px-2.5 text-xs font-medium
                     text-on-accent transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-45"
                 >
                   <Plus size={11} strokeWidth={2.5} />
@@ -475,7 +475,7 @@ const TodoSidebar: React.FC = () => {
                         event.currentTarget.blur();
                       }
                     }}
-                    className="min-w-0 flex-1 bg-transparent text-[13px] text-text-primary outline-none"
+                    className="min-w-0 flex-1 bg-transparent text-compact text-text-primary outline-none"
                   />
                 </div>
               ) : (
@@ -516,8 +516,8 @@ const TodoSidebar: React.FC = () => {
                     title={list.name}
                     className={`relative flex h-8 w-full items-center gap-1.5 overflow-hidden rounded-lg pl-6 pr-12 text-left ${
                       isActive
-                        ? "flat-active-row text-[13px] font-medium text-text-primary"
-                        : "text-[13px] text-text-secondary hover:bg-bg-hover hover:text-text-primary"
+                        ? "flat-active-row text-compact font-medium text-text-primary"
+                        : "text-compact text-text-secondary hover:bg-bg-hover hover:text-text-primary"
                     }`}
                   >
                     {isActive && <span className="absolute bottom-2 left-0 top-2 w-0.5 rounded-r-full bg-accent" />}
@@ -536,7 +536,7 @@ const TodoSidebar: React.FC = () => {
                       : <ListChecks size={13} className={`flex-shrink-0 ${isActive ? "text-accent-text" : "text-text-muted"}`} />}
                     <span className="min-w-0 flex-1 truncate">{list.name}</span>
                     <span
-                      className={`absolute right-2 inline-flex h-[17px] min-w-[34px] items-center justify-center rounded-full px-1.5 text-[10px] font-semibold leading-none tabular-nums tracking-tight ${
+                      className={`absolute right-2 inline-flex h-[17px] min-w-[34px] items-center justify-center rounded-full px-1.5 text-2xs font-semibold leading-none tabular-nums tracking-tight ${
                         isActive
                           ? "bg-accent text-on-accent"
                           : "text-text-muted"
@@ -552,7 +552,7 @@ const TodoSidebar: React.FC = () => {
                   {isListExpanded && (
                     <div className="todo-subtask-list mb-1 ml-[26px] border-l border-border/60 pl-2">
                       {listTodos.length === 0 ? (
-                        <p className="px-1.5 py-1.5 text-[11px] text-text-muted">{t(lang, "noTodos")}</p>
+                        <p className="px-1.5 py-1.5 text-xs text-text-muted">{t(lang, "noTodos")}</p>
                       ) : (
                         listTodos.map((todo) => {
                           const subtasks = todos.filter((item) => item.parentId === todo.id);
@@ -596,7 +596,7 @@ const TodoSidebar: React.FC = () => {
                                   />
                                 )}
                                 {subtasks.length > 0 && (
-                                  <span className="flex-shrink-0 text-[10px] tabular-nums text-text-muted">
+                                  <span className="flex-shrink-0 text-xs tabular-nums text-text-muted">
                                     {doneSubtasks}/{subtasks.length}
                                   </span>
                                 )}
@@ -623,7 +623,7 @@ const TodoSidebar: React.FC = () => {
                                     </span>
                                   </button>
                                   <span
-                                    className={`min-w-0 flex-1 truncate text-[11px] ${
+                                    className={`min-w-0 flex-1 truncate text-xs ${
                                       subtask.completed ? "text-text-muted line-through" : "text-text-muted"
                                     }`}
                                   >

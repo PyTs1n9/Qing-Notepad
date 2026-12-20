@@ -147,7 +147,7 @@ const PluginViewSection: React.FC<SectionProps> = ({ plugin, view, lang }) => {
             >
               <span className="min-w-0 flex-1 truncate">{item.label}</span>
               {item.description && (
-                <span className="flex-shrink-0 truncate text-[10px] text-text-muted">
+                <span className="flex-shrink-0 truncate text-xs text-text-muted">
                   {item.description}
                 </span>
               )}
@@ -171,7 +171,7 @@ const PluginViewSection: React.FC<SectionProps> = ({ plugin, view, lang }) => {
         ) : (
           <ChevronRight size={12} className="flex-shrink-0 text-text-muted" />
         )}
-        <span className="min-w-0 flex-1 truncate text-[11px] font-semibold uppercase tracking-[0.08em] text-text-muted">
+        <span className="min-w-0 flex-1 truncate text-xs font-semibold uppercase tracking-[0.08em] text-text-muted">
           {view.title}
         </span>
       </button>

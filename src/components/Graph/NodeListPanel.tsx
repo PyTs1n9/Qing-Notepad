@@ -172,7 +172,7 @@ const NodeListPanel: React.FC<NodeListPanelProps> = ({
             placeholder={t(lang, "graphSearchPlaceholder")}
             autoComplete="off"
             spellCheck={false}
-            className="mb-1 w-full rounded-md bg-bg-primary/50 px-2 py-1 text-[11px] text-text-primary placeholder:text-text-muted focus:outline-none focus-visible:ring-1 focus-visible:ring-accent"
+            className="mb-1 w-full rounded-md bg-bg-primary/50 px-2 py-1 text-xs text-text-primary placeholder:text-text-muted focus:outline-none focus-visible:ring-1 focus-visible:ring-accent"
           />
         </>
       )}
@@ -188,7 +188,7 @@ const NodeListPanel: React.FC<NodeListPanelProps> = ({
       */}
       {nodes.length === 0 && (
         <div className="flex min-h-32 items-center justify-center px-3">
-          <p role="status" className="py-6 text-center text-[11px] leading-4 text-text-muted">
+          <p role="status" className="py-6 text-center text-xs leading-4 text-text-muted">
             {t(lang, "graphSearchNoResult")}
           </p>
         </div>
@@ -259,7 +259,7 @@ const NodeListPanel: React.FC<NodeListPanelProps> = ({
                     {node.title}
                   </span>
                   {node.path && node.path !== node.title ? (
-                    <span className="ml-auto max-w-[45%] flex-shrink-0 truncate text-right text-[11px] text-text-muted">
+                    <span className="ml-auto max-w-[45%] flex-shrink-0 truncate text-right text-xs text-text-muted">
                       {node.path}
                     </span>
                   ) : null}

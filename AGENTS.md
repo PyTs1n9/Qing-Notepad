@@ -529,6 +529,7 @@ Theme presets:
 
 When changing component styles:
 - Prefer existing Tailwind token classes such as `bg-bg-primary`, `text-text-muted`, `bg-accent`, `border-border`.
+- Font sizes come from the type-scale tokens only: `text-2xs` (11px, badges/counters/kbd only), `text-xs` (12px auxiliary), `text-compact` (13px dense rows/menus), `text-sm` (14px body), `text-heading-sm`/`text-heading-md`/`text-heading` (15/17/19px display titles). Never write `text-[Npx]`: `npm run verify:ui-polish` fails the build gate on any arbitrary pixel font size (P2-3).
 - Avoid hardcoded hex colors in component `className` strings because they will not follow themes.
 - Inline `style={{ backgroundColor: ... }}` is acceptable for user-selected color swatches/previews and editor color commands.
 

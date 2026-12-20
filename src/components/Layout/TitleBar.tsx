@@ -230,7 +230,7 @@ export default function TitleBar({
           >
             {authUser ? (
               <>
-                <span className="relative flex h-[22px] w-[22px] flex-shrink-0 items-center justify-center overflow-hidden rounded-full border border-accent/20 bg-accent-light text-[11px] font-semibold uppercase text-accent-text ring-1 ring-bg-secondary">
+                <span className="relative flex h-[22px] w-[22px] flex-shrink-0 items-center justify-center overflow-hidden rounded-full border border-accent/20 bg-accent-light text-2xs font-semibold uppercase text-accent-text ring-1 ring-bg-secondary">
                   {authAvatarUrl ? (
                     <img
                       src={authAvatarUrl}
@@ -336,7 +336,7 @@ export default function TitleBar({
                       <Mail size={15} />
                     </div>
                     <div className="min-w-0">
-                      <p className="text-[11px] text-text-muted">{t(lang, "authEmail")}</p>
+                      <p className="text-xs text-text-muted">{t(lang, "authEmail")}</p>
                       <p className="truncate text-sm text-text-primary">{authUser.email ?? "—"}</p>
                     </div>
                   </div>

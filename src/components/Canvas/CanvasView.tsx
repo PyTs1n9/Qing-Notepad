@@ -2070,7 +2070,7 @@ export default function CanvasView() {
                 time. 6px inside the cluster: 8px is the *segment* beat. */}
             <div className="canvas-seg canvas-seg--identity">
               <ImagePlus size={16} className="shrink-0 text-accent-text" aria-hidden />
-              <span className="canvas-toolbar-title-label truncate text-[13px] font-semibold text-text-primary">
+              <span className="canvas-toolbar-title-label truncate text-compact font-semibold text-text-primary">
                 {activeCanvas?.name || t(lang, "canvas")}
               </span>
               <span
@@ -2450,9 +2450,9 @@ export default function CanvasView() {
         {!loaded && <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-bg-primary/80 text-sm text-text-muted">{t(lang, "canvasLoading")}</div>}
         {loaded && board.items.length === 0 && <div className="pointer-events-none absolute inset-0 flex items-center justify-center"><div className="rounded-xl border border-border bg-bg-secondary/90 px-5 py-4 text-center shadow-sm"><ImagePlus size={24} className="mx-auto mb-2 text-accent-text" /><p className="text-sm font-medium text-text-primary">{t(lang, "canvasEmpty")}</p><p className="mt-1 text-xs text-text-muted">{t(lang, "canvasPasteHint")}</p></div></div>}
         <div className="pointer-events-auto absolute bottom-4 right-4 z-20 w-[220px] overflow-hidden rounded-xl border border-border bg-bg-secondary/90 shadow-xl ring-1 ring-black/5">
-          <div className="flex h-8 items-center justify-between border-b border-border px-3 text-[11px] font-semibold text-text-secondary">
+          <div className="flex h-8 items-center justify-between border-b border-border px-3 text-xs font-semibold text-text-secondary">
             <span>{t(lang, "canvasOverview")}</span>
-            <span className="rounded-full bg-bg-hover px-1.5 py-0.5 text-[10px] font-medium text-text-muted">{minimap.items.length}</span>
+            <span className="rounded-full bg-bg-hover px-1.5 py-0.5 text-2xs font-medium text-text-muted">{minimap.items.length}</span>
           </div>
           <svg
             width="220"

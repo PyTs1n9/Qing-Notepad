@@ -92,7 +92,7 @@ export default function ChangelogModal({ open, onClose }: ChangelogModalProps) {
       footer={(
         <div className="flex items-center gap-2">
           {refreshNote !== "none" && (
-            <span className="text-[11px] leading-4 text-text-muted">
+            <span className="text-xs leading-4 text-text-muted">
               {t(lang, refreshNote === "failed" ? "announcementLoadFailed" : "announcementUpToDate")}
             </span>
           )}

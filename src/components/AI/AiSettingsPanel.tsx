@@ -179,11 +179,11 @@ const AiSettingsPanel: React.FC = () => {
                     <span className="block truncate text-sm text-text-primary">
                       {endpoint.name || t(lang, "aiEndpointUntitled")}
                     </span>
-                    <span className="block truncate text-[11px] text-text-muted">
+                    <span className="block truncate text-xs text-text-muted">
                       {endpoint.baseUrl || t(lang, "aiEndpointNoUrl")}
                     </span>
                   </span>
-                  <span className="flex-shrink-0 rounded-full bg-bg-hover px-2 py-0.5 text-[10px] text-text-muted">
+                  <span className="flex-shrink-0 rounded-full bg-bg-hover px-2 py-0.5 text-2xs text-text-muted">
                     {t(lang, "aiEndpointModelCount")
                       .replace("{on}", String(info?.enabled ?? 0))
                       .replace("{total}", String(info?.total ?? 0))}
@@ -199,7 +199,7 @@ const AiSettingsPanel: React.FC = () => {
                 {expanded && (
                   <div className="space-y-3 border-t border-border/60 px-3 py-3">
                     <label className="block">
-                      <span className="mb-1 block text-[11px] text-text-muted">
+                      <span className="mb-1 block text-xs text-text-muted">
                         {t(lang, "aiEndpointName")}
                       </span>
                       <input
@@ -215,7 +215,7 @@ const AiSettingsPanel: React.FC = () => {
                     </label>
 
                     <label className="block">
-                      <span className="mb-1 block text-[11px] text-text-muted">
+                      <span className="mb-1 block text-xs text-text-muted">
                         {t(lang, "aiEndpointBaseUrl")}
                       </span>
                       <input
@@ -232,7 +232,7 @@ const AiSettingsPanel: React.FC = () => {
                     </label>
 
                     <div>
-                      <span className="mb-1 block text-[11px] text-text-muted">
+                      <span className="mb-1 block text-xs text-text-muted">
                         {t(lang, "aiEndpointKey")}
                       </span>
                       <div className="flex items-center gap-2">
@@ -297,14 +297,14 @@ const AiSettingsPanel: React.FC = () => {
 
                     <div>
                       <div className="mb-1.5 flex items-center justify-between gap-2">
-                        <span className="text-[11px] text-text-muted">
+                        <span className="text-xs text-text-muted">
                           {t(lang, "aiEndpointModels")}
                         </span>
                         <button
                           type="button"
                           disabled={busy}
                           onClick={() => void fetchEndpointModels(endpoint.id)}
-                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-bg-primary px-2.5 py-1 text-[11px] font-medium text-text-primary transition-all hover:bg-bg-hover active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
+                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-bg-primary px-2.5 py-1 text-xs font-medium text-text-primary transition-all hover:bg-bg-hover active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
                         >
                           {status === "fetching" ? (
                             <Loader2 size={12} className="animate-spin" />
@@ -318,14 +318,14 @@ const AiSettingsPanel: React.FC = () => {
                       </div>
 
                       {error && (
-                        <p className="mb-1.5 break-words text-[11px] leading-relaxed text-danger">
+                        <p className="mb-1.5 break-words text-xs leading-relaxed text-danger">
                           {errorText(error.code, lang)}
                           {error.detail ? ` · ${error.detail}` : ""}
                         </p>
                       )}
 
                       {endpoint.models.length === 0 ? (
-                        <p className="rounded-lg border border-dashed border-border/70 px-2.5 py-3 text-center text-[11px] text-text-muted">
+                        <p className="rounded-lg border border-dashed border-border/70 px-2.5 py-3 text-center text-xs text-text-muted">
                           {t(lang, "aiEndpointNoModels")}
                         </p>
                       ) : (
@@ -356,7 +356,7 @@ const AiSettingsPanel: React.FC = () => {
                                   )
                                 }
                                 title={t(lang, "aiEndpointThinkingHint")}
-                                className={`inline-flex flex-shrink-0 cursor-pointer items-center gap-1 rounded-full border px-1.5 py-0.5 text-[10px] transition-colors ${
+                                className={`inline-flex flex-shrink-0 cursor-pointer items-center gap-1 rounded-full border px-1.5 py-0.5 text-2xs transition-colors ${
                                   model.supportsThinking
                                     ? "border-accent/40 bg-accent-light text-accent-text"
                                     : "border-border text-text-muted hover:text-text-primary"
@@ -376,7 +376,7 @@ const AiSettingsPanel: React.FC = () => {
                       conversations.some((c) => c.endpointId === endpoint.id) ? (
                         // Deleting a channel deletes the sessions it owns; say so
                         // before the click, not after.
-                        <span className="text-[10px] leading-relaxed text-danger">
+                        <span className="text-xs leading-relaxed text-danger">
                           {tWithParams(lang, "aiEndpointDeleteSessions", {
                             count: conversations.filter(
                               (c) => c.endpointId === endpoint.id,
@@ -384,7 +384,7 @@ const AiSettingsPanel: React.FC = () => {
                           })}
                         </span>
                       ) : (
-                        <span className="text-[10px] leading-relaxed text-text-muted">
+                        <span className="text-xs leading-relaxed text-text-muted">
                           {t(lang, "aiEndpointModelsHint")}
                         </span>
                       )}
@@ -397,14 +397,14 @@ const AiSettingsPanel: React.FC = () => {
                               setConfirmDelete(null);
                               setExpandedId(null);
                             }}
-                            className="cursor-pointer rounded-lg bg-danger/90 px-2 py-1 text-[11px] font-medium text-on-danger transition-all active:scale-95"
+                            className="cursor-pointer rounded-lg bg-danger/90 px-2 py-1 text-xs font-medium text-on-danger transition-all active:scale-95"
                           >
                             {t(lang, "aiEndpointDeleteConfirm")}
                           </button>
                           <button
                             type="button"
                             onClick={() => setConfirmDelete(null)}
-                            className="cursor-pointer rounded-lg border border-border px-2 py-1 text-[11px] text-text-muted transition-colors hover:text-text-primary"
+                            className="cursor-pointer rounded-lg border border-border px-2 py-1 text-xs text-text-muted transition-colors hover:text-text-primary"
                           >
                             {t(lang, "aiEndpointCancel")}
                           </button>
@@ -413,7 +413,7 @@ const AiSettingsPanel: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => setConfirmDelete(endpoint.id)}
-                          className="inline-flex flex-shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-border px-2 py-1 text-[11px] text-text-muted transition-colors hover:border-danger/50 hover:text-danger"
+                          className="inline-flex flex-shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-border px-2 py-1 text-xs text-text-muted transition-colors hover:border-danger/50 hover:text-danger"
                         >
                           <Trash2 size={11} />
                           {t(lang, "aiEndpointDelete")}
@@ -444,7 +444,7 @@ const AiSettingsPanel: React.FC = () => {
                   type="button"
                   onClick={() => handleAdd({ name: preset.name, baseUrl: preset.baseUrl })}
                   title={preset.note ? `${preset.baseUrl}\n${preset.note}` : preset.baseUrl}
-                  className="cursor-pointer rounded-full border border-border bg-bg-primary px-2.5 py-1 text-[11px] text-text-secondary transition-colors hover:border-accent/40 hover:text-text-primary"
+                  className="cursor-pointer rounded-full border border-border bg-bg-primary px-2.5 py-1 text-2xs text-text-secondary transition-colors hover:border-accent/40 hover:text-text-primary"
                 >
                   {preset.name}
                 </button>
@@ -452,7 +452,7 @@ const AiSettingsPanel: React.FC = () => {
               <button
                 type="button"
                 onClick={() => handleAdd()}
-                className="cursor-pointer rounded-full border border-dashed border-border px-2.5 py-1 text-[11px] text-text-muted transition-colors hover:border-accent/40 hover:text-text-primary"
+                className="cursor-pointer rounded-full border border-dashed border-border px-2.5 py-1 text-2xs text-text-muted transition-colors hover:border-accent/40 hover:text-text-primary"
               >
                 {t(lang, "aiEndpointCustom")}
               </button>

@@ -28,7 +28,7 @@ export default function PluginErrorBar({ message, onDismiss }: PluginErrorBarPro
       className="flex items-start gap-2 rounded-lg border border-danger/45 px-2.5 py-2"
     >
       <CircleAlert size={13} className="mt-px flex-shrink-0 text-text-secondary" />
-      <p className="min-w-0 flex-1 break-words text-[11px] leading-4 text-text-primary">{message}</p>
+      <p className="min-w-0 flex-1 break-words text-xs leading-4 text-text-primary">{message}</p>
       <button
         type="button"
         onClick={onDismiss}

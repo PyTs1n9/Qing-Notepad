@@ -192,7 +192,7 @@ const Sidebar: React.FC<SidebarProps> = ({
         // h-9 matches the note tab bar and the AI sidebar header, so this
         // border lands on the same line across all three cards.
         <div className="flex h-9 shrink-0 items-center justify-between gap-2 border-b border-border px-3">
-          <h2 className="truncate text-[11px] font-semibold uppercase tracking-[0.08em] text-text-muted">
+          <h2 className="truncate text-xs font-semibold uppercase tracking-[0.08em] text-text-muted">
             {t(lang, "explorer")}
           </h2>
           <div className="flex items-center gap-0.5">

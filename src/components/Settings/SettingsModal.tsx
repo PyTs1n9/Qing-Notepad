@@ -135,7 +135,7 @@ const GlassSlider: React.FC<GlassSliderProps> = ({ label, value, min, max, unit,
       aria-label={label}
       className="block h-2 w-full cursor-pointer accent-accent disabled:cursor-not-allowed"
     />
-    {hint ? <span className="mt-1 block text-[11px] leading-tight text-text-muted">{hint}</span> : null}
+    {hint ? <span className="mt-1 block text-xs leading-tight text-text-muted">{hint}</span> : null}
   </label>
 );
 
@@ -728,7 +728,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                     type="button"
                     onClick={() => handleSectionChange(id)}
                     aria-current={selected ? "page" : undefined}
-                    className={`group relative flex w-full items-center gap-2 rounded-lg px-2 text-left text-[13px] transition-colors focus-visible:outline-2 focus-visible:outline-accent
+                    className={`group relative flex w-full items-center gap-2 rounded-lg px-2 text-left text-compact transition-colors focus-visible:outline-2 focus-visible:outline-accent
                       ${selected
                         ? "flat-active-row font-medium text-text-primary"
                         : "text-text-secondary hover:bg-bg-hover hover:text-text-primary"}`}
@@ -752,7 +752,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
 
           <main className="min-w-0 flex-1 overflow-y-auto">
             <div className="mx-auto w-full max-w-3xl p-5 sm:p-7">
-              <h2 className="mb-4 text-[15px] font-semibold text-text-primary">{sectionTitle}</h2>
+              <h2 className="mb-4 text-heading-sm font-semibold text-text-primary">{sectionTitle}</h2>
 
               {activeSection === "ai" && (
                 <PanelErrorBoundary lang={lang}>
@@ -771,7 +771,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                         <div className="truncate text-sm font-medium text-text-primary">
                           {t(lang, "editorFontSection")}
                         </div>
-                        <div className="truncate text-[11px] text-text-muted">
+                        <div className="truncate text-xs text-text-muted">
                           {t(lang, "editorFontHint")}
                         </div>
                       </div>
@@ -798,7 +798,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                                 setCustomFontMode(false);
                                 setEditorFontFamily(next);
                               }}
-                              className="h-8 w-full rounded-lg border border-border bg-bg-primary px-2.5 text-[13px] font-medium text-text-primary transition-colors hover:bg-bg-hover focus-visible:outline-2 focus-visible:outline-accent"
+                              className="h-8 w-full rounded-lg border border-border bg-bg-primary px-2.5 text-compact font-medium text-text-primary transition-colors hover:bg-bg-hover focus-visible:outline-2 focus-visible:outline-accent"
                             >
                               <option value="">{t(lang, "editorFontSystem")}</option>
                               {fonts
@@ -820,7 +820,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                                 onChange={(event) => setEditorFontFamily(event.target.value)}
                                 placeholder={t(lang, "editorFontCustomPlaceholder")}
                                 spellCheck={false}
-                                className="h-8 w-full rounded-lg border border-border bg-bg-primary px-2.5 text-[13px] text-text-primary focus-visible:outline-2 focus-visible:outline-accent"
+                                className="h-8 w-full rounded-lg border border-border bg-bg-primary px-2.5 text-compact text-text-primary focus-visible:outline-2 focus-visible:outline-accent"
                               />
                             )}
                           </>
@@ -844,7 +844,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                         type="button"
                         onClick={() => setAutoSaveDropdownOpen(!autoSaveDropdownOpen)}
                         aria-expanded={autoSaveDropdownOpen}
-                        className="flex w-full items-center justify-between gap-2 h-8 rounded-lg border border-border bg-bg-primary px-2.5 text-[13px] font-medium text-text-primary transition-colors hover:bg-bg-hover"
+                        className="flex w-full items-center justify-between gap-2 h-8 rounded-lg border border-border bg-bg-primary px-2.5 text-compact font-medium text-text-primary transition-colors hover:bg-bg-hover"
                       >
                         <span className="truncate">{t(lang, selectedAutoSaveOption.labelKey)}</span>
                         <ChevronDown
@@ -862,7 +862,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                                 setAutoSaveInterval(option.value);
                                 setAutoSaveDropdownOpen(false);
                               }}
-                              className={`w-full px-2.5 py-1.5 text-left text-[13px] transition-colors
+                              className={`w-full px-2.5 py-1.5 text-left text-compact transition-colors
                                 ${autoSaveInterval === option.value
                                   ? "bg-accent-light text-accent-text"
                                   : "text-text-secondary hover:bg-bg-hover hover:text-text-primary"}`}
@@ -895,7 +895,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                         type="button"
                         onClick={() => setTrashDropdownOpen(!trashDropdownOpen)}
                         aria-expanded={trashDropdownOpen}
-                        className="flex w-full items-center justify-between gap-2 h-8 rounded-lg border border-border bg-bg-primary px-2.5 text-[13px] font-medium text-text-primary transition-colors hover:bg-bg-hover"
+                        className="flex w-full items-center justify-between gap-2 h-8 rounded-lg border border-border bg-bg-primary px-2.5 text-compact font-medium text-text-primary transition-colors hover:bg-bg-hover"
                       >
                         <span className="truncate">{t(lang, selectedTrashRetentionOption.labelKey)}</span>
                         <ChevronDown
@@ -913,7 +913,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                                 setTrashRetentionDays(option.value);
                                 setTrashDropdownOpen(false);
                               }}
-                              className={`w-full px-2.5 py-1.5 text-left text-[13px] transition-colors
+                              className={`w-full px-2.5 py-1.5 text-left text-compact transition-colors
                                 ${trashRetentionDays === option.value
                                   ? "bg-accent-light text-accent-text"
                                   : "text-text-secondary hover:bg-bg-hover hover:text-text-primary"}`}
@@ -1007,7 +1007,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                       type="button"
                       onClick={handleOpenDataDirectory}
                       title={dataDirectory ?? undefined}
-                      className="flex w-full items-center justify-center gap-2 h-8 rounded-lg border border-border bg-bg-primary px-2.5 text-[13px] font-medium text-text-primary transition-colors hover:bg-bg-hover"
+                      className="flex w-full items-center justify-center gap-2 h-8 rounded-lg border border-border bg-bg-primary px-2.5 text-compact font-medium text-text-primary transition-colors hover:bg-bg-hover"
                     >
                       <span className="truncate">{t(lang, "openDataFolder")}</span>
                       <FolderOpen size={14} className="flex-shrink-0 text-accent-text" />
@@ -1028,7 +1028,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                       type="button"
                       onClick={handleOpenImageCacheDirectory}
                       title={imageCacheDirectory ?? undefined}
-                      className="flex w-full items-center justify-center gap-2 h-8 rounded-lg border border-border bg-bg-primary px-2.5 text-[13px] font-medium text-text-primary transition-colors hover:bg-bg-hover"
+                      className="flex w-full items-center justify-center gap-2 h-8 rounded-lg border border-border bg-bg-primary px-2.5 text-compact font-medium text-text-primary transition-colors hover:bg-bg-hover"
                     >
                       <span className="truncate">{t(lang, "openImageCache")}</span>
                       <FolderOpen size={14} className="flex-shrink-0 text-accent-text" />
@@ -1048,7 +1048,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                         <span className="block truncate text-sm font-medium text-text-primary">
                           {t(lang, "settingsAnnouncements")}
                         </span>
-                        <p className="mt-0.5 text-[11px] leading-relaxed text-text-muted">
+                        <p className="mt-0.5 text-xs leading-relaxed text-text-muted">
                           {t(lang, "settingsAnnouncementsHint")}
                         </p>
                       </div>
@@ -1112,7 +1112,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                       <Droplets size={16} className="text-accent-text" />
                       <h3 className="text-sm font-medium text-text-primary">{t(lang, "customPalette")}</h3>
                       {theme === "custom" && (
-                        <span className="ml-auto rounded-full bg-accent px-2 py-0.5 text-[11px] font-medium text-on-accent">
+                        <span className="ml-auto rounded-full bg-accent px-2 py-0.5 text-2xs font-medium text-on-accent">
                           {t(lang, "customTheme")}
                         </span>
                       )}
@@ -1137,7 +1137,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                               className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
                             />
                           </div>
-                          <span className="min-w-0 truncate text-[11px] text-text-muted">
+                          <span className="min-w-0 truncate text-xs text-text-muted">
                             {t(lang, labelKey)}
                           </span>
                         </label>
@@ -1166,7 +1166,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                         >
                           <span className="truncate">{t(lang, "selectPreset")}</span>
                           {savedPresets.length > 0 && (
-                            <span className="rounded-full bg-accent-light px-1.5 py-0.5 text-[11px] font-semibold text-accent-text">
+                            <span className="rounded-full bg-accent-light px-1.5 py-0.5 text-2xs font-semibold text-accent-text">
                               {savedPresets.length}
                             </span>
                           )}
@@ -1337,7 +1337,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                     </div>
 
                     {reducedTransparency ? (
-                      <p className="mt-3 rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-[11px] leading-relaxed text-text-primary">
+                      <p className="mt-3 rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-xs leading-relaxed text-text-primary">
                         {t(lang, "glassReducedTransparency")}
                       </p>
                     ) : null}
@@ -1486,7 +1486,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                           <span className="block truncate text-xs font-medium text-text-primary">
                             {t(lang, "pluginsDisableAll")}
                           </span>
-                          <p className="mt-0.5 text-[11px] leading-relaxed text-text-muted">
+                          <p className="mt-0.5 text-xs leading-relaxed text-text-muted">
                             {t(lang, "pluginsDisableAllHint")}
                           </p>
                         </div>
@@ -1576,7 +1576,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                           <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-2">
                               <h3 className="truncate text-base font-semibold text-text-primary">{displayName}</h3>
-                              <span className="rounded-full bg-accent-light px-2 py-0.5 text-[11px] font-semibold text-accent-text">
+                              <span className="rounded-full bg-accent-light px-2 py-0.5 text-2xs font-semibold text-accent-text">
                                 {t(lang, "personalSignedIn")}
                               </span>
                             </div>
@@ -1620,7 +1620,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                                 className="flex h-9 min-w-9 flex-shrink-0 items-center justify-center rounded-lg bg-accent px-2 text-on-accent transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
                               >
                                 {personalAction === "nickname"
-                                  ? <LoadingText label={t(lang, "personalSaving")} className="text-[10px]" variant="bounce" />
+                                  ? <LoadingText label={t(lang, "personalSaving")} className="text-xs" variant="bounce" />
                                   : <Check size={15} />}
                               </button>
                             </div>

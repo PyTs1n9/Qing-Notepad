@@ -1473,16 +1473,16 @@ export default function CloudNoteEditor({
                 <div className="mb-2 flex items-center justify-between">
                   <span className="text-xs font-semibold">{t(lang, "collaborationNetworkHistory")}</span>
                   <span className="flex items-center gap-1.5">
-                    <span className="rounded bg-bg-secondary px-1.5 py-0.5 text-[11px] font-semibold text-text-muted">
+                    <span className="rounded bg-bg-secondary px-1.5 py-0.5 text-xs font-semibold text-text-muted">
                       {networkSampleSource}
                     </span>
-                    <span className={`text-[11px] ${statusToneClass || "text-text-muted"}`}>{statusLabel}</span>
+                    <span className={`text-xs ${statusToneClass || "text-text-muted"}`}>{statusLabel}</span>
                   </span>
                 </div>
                 <div className="relative">
                   <NetworkHistoryChart history={network.history} />
                   {network.history.length === 0 && (
-                    <div className="absolute inset-0 flex items-center justify-center text-[11px] text-text-muted">
+                    <div className="absolute inset-0 flex items-center justify-center text-xs text-text-muted">
                       {t(lang, "collaborationNetworkWaiting")}
                     </div>
                   )}
@@ -1490,7 +1490,7 @@ export default function CloudNoteEditor({
                 {/* The legend sits directly under the curve, in the same unit as
                     the dashed guides: it used to quote raw milliseconds while the
                     curve was plotted on the quarter scale, so nothing lined up. */}
-                <div className="mt-1.5 flex items-center gap-3 text-[10px] tabular-nums text-text-muted">
+                <div className="mt-1.5 flex items-center gap-3 text-xs tabular-nums text-text-muted">
                   <span className="flex items-center gap-1">
                     <i aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-success" />
                     &lt; {displayLatency(COLLABORATION_NETWORK_GOOD_MAX_MS)} ms
@@ -1511,15 +1511,15 @@ export default function CloudNoteEditor({
                     [t(lang, "collaborationNetworkSlowest"), formatLatency(maximumLatency)],
                   ].map(([label, value]) => (
                     <div key={label} className="rounded-lg bg-bg-secondary/60 px-2 py-1.5 text-center">
-                      <div className="text-[11px] text-text-muted">{label}</div>
-                      <div className="mt-0.5 text-[11px] font-semibold tabular-nums text-text-primary">{value}</div>
+                      <div className="text-xs text-text-muted">{label}</div>
+                      <div className="mt-0.5 text-xs font-semibold tabular-nums text-text-primary">{value}</div>
                     </div>
                   ))}
                 </div>
                 {/* Only when there is something to say: "sync backlog 0 ms" used
                     to read like a latency figure at the end of the number row. */}
                 {showSyncPending && syncPendingDurationMs > 0 && (
-                  <div className="mt-1.5 flex items-center gap-1.5 rounded-lg bg-warning/10 px-2 py-1.5 text-[11px] text-warning">
+                  <div className="mt-1.5 flex items-center gap-1.5 rounded-lg bg-warning/10 px-2 py-1.5 text-xs text-warning">
                     <span aria-hidden="true" className="h-1.5 w-1.5 flex-shrink-0 rounded-full bg-warning" />
                     <span className="min-w-0 truncate">
                       {t(lang, "collaborationSyncBacklog")} · {formatDuration(syncPendingDurationMs)}
@@ -1529,7 +1529,7 @@ export default function CloudNoteEditor({
                 {/* The save sentence also lives in here: it is the first thing
                     a narrow card clips off the row, and "is my last keystroke
                     safe" deserves a place that never truncates. */}
-                <div className="mt-2 flex items-center gap-1.5 border-t border-border pt-2 text-[11px]">
+                <div className="mt-2 flex items-center gap-1.5 border-t border-border pt-2 text-xs">
                   <span aria-hidden="true" className={`h-1.5 w-1.5 flex-shrink-0 rounded-full ${saveToneClass}`} />
                   <span className={`min-w-0 truncate font-medium ${saveStatusTextClass}`}>{saveStatusLabel}</span>
                 </div>
@@ -1559,12 +1559,12 @@ export default function CloudNoteEditor({
                         key={onlineUser.id}
                         name={onlineUser.name}
                         avatarUrl={onlineUser.avatarUrl}
-                        className="h-5 w-5 border border-bg-primary text-[11px] font-semibold text-white"
+                        className="h-5 w-5 border border-bg-primary text-xs font-semibold text-white"
                         style={{ backgroundColor: onlineUser.color }}
                       />
                     ))}
                     {onlineUsers.length > 3 && (
-                      <span className="flex h-5 min-w-5 items-center justify-center rounded-full border border-bg-primary bg-bg-active px-1 text-[11px] font-semibold text-text-secondary">
+                      <span className="flex h-5 min-w-5 items-center justify-center rounded-full border border-bg-primary bg-bg-active px-1 text-2xs font-semibold text-text-secondary">
                         +{onlineUsers.length - 3}
                       </span>
                     )}
@@ -1585,7 +1585,7 @@ export default function CloudNoteEditor({
                       <UserAvatar
                         name={onlineUser.name}
                         avatarUrl={onlineUser.avatarUrl}
-                        className="h-6 w-6 text-[11px] font-semibold text-white"
+                        className="h-6 w-6 text-xs font-semibold text-white"
                         style={{ backgroundColor: onlineUser.color }}
                       />
                       <span className="min-w-0 flex-1 truncate" title={onlineUser.name}>

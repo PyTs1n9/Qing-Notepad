@@ -253,6 +253,36 @@ check("P2-3", "滚动条：兜底进 @supports，伪元素重写", () => {
   return true;
 });
 
+// ---------------------------------------------------------------- 字号阶梯（性能审查 P2-3）
+check("P2-3-type", "字号阶梯：token 定义在 @theme，禁止 text-[Npx] 任意字号", () => {
+  const start = css.indexOf("@theme {");
+  const theme = css.slice(start, css.indexOf("}", start));
+  const tokens = [
+    ["--text-2xs", "11px"],
+    ["--text-compact", "13px"],
+    ["--text-heading-sm", "15px"],
+    ["--text-heading-md", "17px"],
+    ["--text-heading", "19px"],
+  ];
+  for (const [name, value] of tokens) {
+    if (!new RegExp(`${name}:\\s*${value}`).test(theme)) throw new Error(`@theme 缺少 ${name}: ${value}`);
+  }
+  const offenders = [];
+  for (const { file, text } of all) {
+    for (const match of text.matchAll(/text-\[[0-9.]+px\]/g)) {
+      offenders.push(`${file}:${match[0]}`);
+    }
+  }
+  if (offenders.length > 0) {
+    throw new Error(`仍有 ${offenders.length} 处任意像素字号：${offenders.slice(0, 5).join(", ")}`);
+  }
+  const cssLiteral = css.match(/font-size:\s*[0-9.]+px/g) ?? [];
+  if (cssLiteral.length > 0) {
+    throw new Error(`index.css 仍有字面量像素字号：${cssLiteral.slice(0, 5).join(", ")}`);
+  }
+  return "0 处 text-[Npx]；index.css 字号全部走 token";
+});
+
 // ---------------------------------------------------------------- 侧栏拖动条
 check("SEAM", "拖动条：默认不可见 / 悬停高光 / 拖动加宽发光", () => {
   const line = css.slice(css.indexOf(".seam-line {"), css.indexOf(".seam-line {") + 700);

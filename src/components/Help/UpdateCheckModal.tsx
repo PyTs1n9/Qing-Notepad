@@ -75,7 +75,7 @@ export default function UpdateCheckModal({ open, onClose }: UpdateCheckModalProp
               <span>{t(lang, "checkUpdateFailed")}</span>
             </div>
             {error && (
-              <p className="break-words text-[11px] leading-4 text-text-muted">
+              <p className="break-words text-xs leading-4 text-text-muted">
                 {tWithParams(lang, "updateCheckErrorDetail", { detail: error })}
               </p>
             )}

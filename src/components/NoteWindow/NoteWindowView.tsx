@@ -59,7 +59,7 @@ type SaveIssue =
   | { kind: "unsupported"; message?: string };
 
 const ISSUE_BUTTON_CLASS =
-  "shrink-0 rounded-md border border-border px-2 py-0.5 text-[11px] font-medium text-text-secondary transition-colors hover:bg-bg-hover hover:text-text-primary";
+  "shrink-0 rounded-md border border-border px-2 py-0.5 text-xs font-medium text-text-secondary transition-colors hover:bg-bg-hover hover:text-text-primary";
 
 interface NoteWindowViewProps {
   noteId: string;
@@ -759,7 +759,7 @@ export default function NoteWindowView({
           <div className="flex shrink-0 items-center gap-2 border-b border-border bg-bg-secondary px-4 py-1.5">
             <AlertTriangle size={12} className="shrink-0 text-danger" aria-hidden="true" />
             <span
-              className="min-w-0 flex-1 truncate text-[11px] text-text-secondary"
+              className="min-w-0 flex-1 truncate text-xs text-text-secondary"
               title={issueMessage}
             >
               {issueMessage}

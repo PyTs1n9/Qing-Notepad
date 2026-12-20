@@ -181,7 +181,7 @@ export default function AvatarCropper({
             <h2 id="avatar-crop-title" className="truncate text-sm font-semibold text-text-primary">
               {t(lang, "avatarCropTitle")}
             </h2>
-            <p className="mt-0.5 truncate text-[11px] leading-4 text-text-muted">
+            <p className="mt-0.5 truncate text-xs leading-4 text-text-muted">
               {t(lang, "avatarCropHint")}
             </p>
           </div>
@@ -252,7 +252,7 @@ export default function AvatarCropper({
               }}
             />
             {imageSize && (
-              <div className="pointer-events-none absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-black/55 px-3 py-1.5 text-[11px] text-white/90 backdrop-blur-sm">
+              <div className="pointer-events-none absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-black/55 px-3 py-1.5 text-2xs text-white/90 backdrop-blur-sm">
                 <Move size={12} />
                 {t(lang, "avatarCropDragHint")}
               </div>

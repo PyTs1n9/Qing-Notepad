@@ -138,7 +138,7 @@ export default function PasswordRecoveryModal() {
               <h1 id="password-recovery-title" className="text-sm font-semibold text-text-primary">
                 {title}
               </h1>
-              <p className="mt-0.5 truncate text-[11px] text-text-muted">
+              <p className="mt-0.5 truncate text-xs text-text-muted">
                 {isResetStage && user?.email
                   ? user.email
                   : isEmailSentStage

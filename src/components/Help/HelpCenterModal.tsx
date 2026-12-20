@@ -128,7 +128,7 @@ export default function HelpCenterModal({ tab, onTabChange, onClose }: HelpCente
             <div className="mx-auto w-full max-w-[560px]">
               {SHORTCUT_REFERENCE.map((group) => (
                 <div key={group.titleKey} className="mb-5 last:mb-0">
-                  <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-[0.1em] text-text-muted">
+                  <h3 className="mb-2 text-xs font-semibold uppercase tracking-[0.1em] text-text-muted">
                     {t(lang, group.titleKey)}
                   </h3>
                   <div className="overflow-hidden rounded-lg border border-border">
@@ -138,7 +138,7 @@ export default function HelpCenterModal({ tab, onTabChange, onClose }: HelpCente
                         className="flex items-center justify-between gap-3 border-b border-border px-3 py-2 text-xs last:border-b-0"
                       >
                         <span className="text-text-secondary">{t(lang, item.labelKey)}</span>
-                        <kbd className="flex-shrink-0 rounded border border-border bg-bg-primary px-1.5 py-0.5 text-[11px] text-text-primary">
+                        <kbd className="flex-shrink-0 rounded border border-border bg-bg-primary px-1.5 py-0.5 text-2xs text-text-primary">
                           {/* Show/Hide Window is rebindable, so its row must show the
                               accelerator the user actually saved, not the default.
                               `?? ""` is load-bearing: persisted settings fall back only as
@@ -156,7 +156,7 @@ export default function HelpCenterModal({ tab, onTabChange, onClose }: HelpCente
                   </div>
                 </div>
               ))}
-              <p className="mt-4 text-[11px] leading-5 text-text-muted">{t(lang, "helpShortcutsNote")}</p>
+              <p className="mt-4 text-xs leading-5 text-text-muted">{t(lang, "helpShortcutsNote")}</p>
             </div>
           ) : tab === "canvas" ? (
             // No in-page heading: the active tab already names this list, and a
@@ -166,7 +166,7 @@ export default function HelpCenterModal({ tab, onTabChange, onClose }: HelpCente
                 {CANVAS_GUIDE_KEYS.map((key) => (
                   <li
                     key={key}
-                    className="border-b border-border px-3 py-2 text-[13px] leading-6 text-text-secondary last:border-b-0"
+                    className="border-b border-border px-3 py-2 text-compact leading-6 text-text-secondary last:border-b-0"
                   >
                     {t(lang, key)}
                   </li>
@@ -179,8 +179,8 @@ export default function HelpCenterModal({ tab, onTabChange, onClose }: HelpCente
                 [&_h1]:mb-3 [&_h1]:mt-1 [&_h1]:text-xl [&_h1]:font-bold
                 [&_h2]:mb-2 [&_h2]:mt-5 [&_h2]:text-base [&_h2]:font-semibold
                 [&_h3]:mb-2 [&_h3]:mt-4 [&_h3]:text-sm [&_h3]:font-semibold
-                [&_p]:my-2 [&_p]:text-[13px] [&_p]:leading-6
-                [&_li]:my-1 [&_li]:text-[13px] [&_li]:leading-6
+                [&_p]:my-2 [&_p]:text-compact [&_p]:leading-6
+                [&_li]:my-1 [&_li]:text-compact [&_li]:leading-6
                 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5
                 [&_blockquote]:border-l-2 [&_blockquote]:border-accent [&_blockquote]:pl-3 [&_blockquote]:text-text-secondary
                 [&_code]:rounded [&_code]:bg-bg-primary [&_code]:px-1 [&_code]:py-0.5 [&_code]:text-xs

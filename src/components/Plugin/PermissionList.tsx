@@ -82,7 +82,7 @@ const IMPLIED_BY: Partial<Record<PluginPermission, PluginPermission>> = {
 // appending an override would resolve by stylesheet order, not by class order.
 // Revoke and grant pick their own.
 const ACTION_BUTTON =
-  "flex h-5 flex-shrink-0 items-center rounded px-1 text-[11px] font-medium underline-offset-2 transition-colors hover:underline disabled:cursor-not-allowed disabled:opacity-50";
+  "flex h-5 flex-shrink-0 items-center rounded px-1 text-xs font-medium underline-offset-2 transition-colors hover:underline disabled:cursor-not-allowed disabled:opacity-50";
 
 /**
  * One row per permission, in plain language.
@@ -136,15 +136,15 @@ const PermissionList: React.FC<PermissionListProps> = ({
             }`}
           >
             <Icon size={14} className="flex-shrink-0 text-text-muted" />
-            <span className="plugin-detail-label min-w-0 flex-1 text-[13px] leading-[18px] text-text-primary">
+            <span className="plugin-detail-label min-w-0 flex-1 text-compact leading-[18px] text-text-primary">
               {t(lang, PERMISSION_LABEL_KEYS[permission])}
             </span>
             {added && (
-              <span className="inline-flex h-4 flex-shrink-0 items-center rounded border border-border bg-accent-light px-1 text-[10px] font-medium leading-none text-accent-text">
+              <span className="inline-flex h-4 flex-shrink-0 items-center rounded border border-border bg-accent-light px-1 text-xs font-medium leading-none text-accent-text">
                 {t(lang, "pluginPermissionNew")}
               </span>
             )}
-            <code className="plugin-perm-code flex-shrink-0 font-mono text-[11px] text-text-muted">
+            <code className="plugin-perm-code flex-shrink-0 font-mono text-xs text-text-muted">
               {permission}
             </code>
             {onRevoke && !added &&
@@ -162,7 +162,7 @@ const PermissionList: React.FC<PermissionListProps> = ({
               ) : impliedBy ? (
                 // Not a dead end any more: the row says why it cannot be taken
                 // away on its own instead of dropping the action silently.
-                <span className="flex-shrink-0 text-[10px] leading-3 text-text-muted">
+                <span className="flex-shrink-0 text-xs leading-3 text-text-muted">
                   {tWithParams(lang, "pluginPermImplied", {
                     permission: t(lang, PERMISSION_LABEL_KEYS[impliedBy]),
                   })}
@@ -181,10 +181,10 @@ const PermissionList: React.FC<PermissionListProps> = ({
             className="plugin-detail-row flex min-h-[34px] items-center gap-2.5 rounded-lg border border-dashed border-border px-2 py-2"
           >
             <Icon size={14} className="flex-shrink-0 text-text-muted/70" />
-            <span className="plugin-detail-label min-w-0 flex-1 text-[13px] leading-[18px] text-text-secondary">
+            <span className="plugin-detail-label min-w-0 flex-1 text-compact leading-[18px] text-text-secondary">
               {t(lang, PERMISSION_LABEL_KEYS[permission])}
             </span>
-            <code className="plugin-perm-code flex-shrink-0 font-mono text-[11px] text-text-muted">
+            <code className="plugin-perm-code flex-shrink-0 font-mono text-xs text-text-muted">
               {permission}
             </code>
             {onGrant && (

@@ -606,7 +606,7 @@ export default function WorkspaceView({ onOpenAuth }: WorkspaceViewProps) {
           title={(
             <span className="flex min-w-0 items-center gap-2">
               <span className="min-w-0 truncate">{activeWorkspace.name}</span>
-              <span className="flex-shrink-0 rounded-full bg-accent-light px-2 py-0.5 text-[11px] font-semibold text-accent-text">
+              <span className="flex-shrink-0 rounded-full bg-accent-light px-2 py-0.5 text-2xs font-semibold text-accent-text">
                 {roleLabel(lang, activeWorkspace.role)}
               </span>
             </span>
@@ -769,7 +769,7 @@ export default function WorkspaceView({ onOpenAuth }: WorkspaceViewProps) {
                   <div className="grid flex-shrink-0 grid-cols-3 gap-2 pt-4">
                     {(["owner", "editor", "viewer"] as const).map((role) => (
                       <div key={role} className="rounded-xl border border-border bg-bg-secondary/40 px-3 py-2">
-                        <div className="text-[11px] text-text-muted">{roleLabel(lang, role)}</div>
+                        <div className="text-xs text-text-muted">{roleLabel(lang, role)}</div>
                         <div className="mt-0.5 text-xl font-semibold leading-none tabular-nums text-text-primary">
                           {displayedMembers.filter((member) => member.role === role).length}
                         </div>
@@ -783,7 +783,7 @@ export default function WorkspaceView({ onOpenAuth }: WorkspaceViewProps) {
                         <h3 className="text-sm font-semibold text-text-primary">{t(lang, "memberPermissions")}</h3>
                         <p className="mt-0.5 text-xs leading-relaxed text-text-muted">{t(lang, "memberPermissionsHint")}</p>
                       </div>
-                      <span className="flex-shrink-0 rounded-full bg-bg-secondary px-2 py-0.5 text-[11px] font-semibold tabular-nums text-text-muted">
+                      <span className="flex-shrink-0 rounded-full bg-bg-secondary px-2 py-0.5 text-2xs font-semibold tabular-nums text-text-muted">
                         {displayedMembers.length}
                       </span>
                     </div>
@@ -800,12 +800,12 @@ export default function WorkspaceView({ onOpenAuth }: WorkspaceViewProps) {
                           <UserAvatar
                             name={member.displayName}
                             avatarUrl={member.avatarUrl}
-                            className="h-7 w-7 bg-accent-light text-[11px] font-semibold text-accent-text"
+                            className="h-7 w-7 bg-accent-light text-xs font-semibold text-accent-text"
                           />
-                          <span className="min-w-0 flex-1 truncate text-[13px] text-text-primary">
+                          <span className="min-w-0 flex-1 truncate text-compact text-text-primary">
                             {member.displayName}
                             {member.userId === user.id && (
-                              <span className="ml-1.5 text-[11px] text-text-muted">({t(lang, "currentUser")})</span>
+                              <span className="ml-1.5 text-xs text-text-muted">({t(lang, "currentUser")})</span>
                             )}
                           </span>
                           {activeWorkspace.role === "owner" && member.role !== "owner" ? (
@@ -824,7 +824,7 @@ export default function WorkspaceView({ onOpenAuth }: WorkspaceViewProps) {
                                 )}
                                 ariaLabel={member.displayName}
                                 disabled={updatingMemberUserId === member.userId}
-                                triggerClassName="h-7 min-w-[104px] px-2 text-[11px] text-text-secondary"
+                                triggerClassName="h-7 min-w-[104px] px-2 text-xs text-text-secondary"
                               />
                               <button
                                 type="button"
@@ -837,7 +837,7 @@ export default function WorkspaceView({ onOpenAuth }: WorkspaceViewProps) {
                               </button>
                             </>
                           ) : (
-                            <span className="shrink-0 rounded-full bg-bg-secondary px-2 py-0.5 text-[11px] font-semibold text-text-muted">
+                            <span className="shrink-0 rounded-full bg-bg-secondary px-2 py-0.5 text-2xs font-semibold text-text-muted">
                               {roleLabel(lang, member.role)}
                             </span>
                           )}
@@ -852,7 +852,7 @@ export default function WorkspaceView({ onOpenAuth }: WorkspaceViewProps) {
                         <h3 className="text-sm font-semibold text-text-primary">{t(lang, "documentPermissions")}</h3>
                         <p className="mt-0.5 text-xs leading-relaxed text-text-muted">{t(lang, "documentPermissionsHint")}</p>
                       </div>
-                      <span className="flex-shrink-0 rounded-full bg-bg-secondary px-2 py-0.5 text-[11px] font-semibold tabular-nums text-text-muted">
+                      <span className="flex-shrink-0 rounded-full bg-bg-secondary px-2 py-0.5 text-2xs font-semibold tabular-nums text-text-muted">
                         {documents.length}
                       </span>
                     </div>
@@ -866,8 +866,8 @@ export default function WorkspaceView({ onOpenAuth }: WorkspaceViewProps) {
                             <FileText size={13} />
                           </span>
                           <span className="min-w-0 flex-1">
-                            <span className="block truncate text-[13px] font-medium text-text-primary">{workspaceDocument.title}</span>
-                            <span className="mt-0.5 block truncate text-[11px] text-text-muted">
+                            <span className="block truncate text-compact font-medium text-text-primary">{workspaceDocument.title}</span>
+                            <span className="mt-0.5 block truncate text-xs text-text-muted">
                               {accessLevelHint(lang, workspaceDocument.accessLevel)}
                             </span>
                           </span>
@@ -887,10 +887,10 @@ export default function WorkspaceView({ onOpenAuth }: WorkspaceViewProps) {
                               )}
                               ariaLabel={`${workspaceDocument.title} · ${t(lang, "documentAccessLevel")}`}
                               disabled={updatingDocumentAccessId === workspaceDocument.id}
-                              triggerClassName="h-7 min-w-[132px] px-2 text-[11px] text-text-secondary"
+                              triggerClassName="h-7 min-w-[132px] px-2 text-xs text-text-secondary"
                             />
                           ) : (
-                            <span className="shrink-0 rounded-full border border-border bg-bg-secondary px-2 py-0.5 text-[11px] font-semibold text-text-muted">
+                            <span className="shrink-0 rounded-full border border-border bg-bg-secondary px-2 py-0.5 text-2xs font-semibold text-text-muted">
                               {accessLevelLabel(lang, workspaceDocument.accessLevel)}
                             </span>
                           )}

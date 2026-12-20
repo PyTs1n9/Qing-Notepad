@@ -165,7 +165,7 @@ export default function UpdateBadge({
               <p className="text-sm font-semibold text-text-primary">
                 {tWithParams(lang, "updateCardTitle", { version })}
               </p>
-              <p className="mt-0.5 text-[11px] text-text-muted">
+              <p className="mt-0.5 text-xs text-text-muted">
                 {t(lang, "currentVersion")} v{currentVersion}
               </p>
             </div>
@@ -175,7 +175,7 @@ export default function UpdateBadge({
                 setOpen(false);
                 onDismiss();
               }}
-              className="mt-0.5 flex-shrink-0 rounded px-1 py-0.5 text-[11px] text-text-muted transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out)] hover:bg-bg-hover hover:text-text-primary"
+              className="mt-0.5 flex-shrink-0 rounded px-1 py-0.5 text-xs text-text-muted transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out)] hover:bg-bg-hover hover:text-text-primary"
             >
               {t(lang, "ignoreVersion")}
             </button>
@@ -209,7 +209,7 @@ export default function UpdateBadge({
             <button
               type="button"
               onClick={() => void openInDefaultBrowser(releaseNotesUrl(version))}
-              className="inline-flex items-center gap-1 text-[11px] text-text-muted transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out)] hover:text-accent-text"
+              className="inline-flex items-center gap-1 text-xs text-text-muted transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out)] hover:text-accent-text"
             >
               {t(lang, "viewFullNotes")}
               <ExternalLink size={10} />

@@ -114,10 +114,10 @@ export default function NoteOutlinePanel({
       onKeyDown={handleKeyDown}
     >
       <div className="flex h-7 shrink-0 items-center px-2.5">
-        <span className="text-[11px] font-medium tracking-wide text-text-secondary">
+        <span className="text-xs font-medium tracking-wide text-text-secondary">
           {t(lang, "outlineTitle")}
         </span>
-        <span className="ml-auto text-[10px] tabular-nums text-text-muted">
+        <span className="ml-auto text-xs tabular-nums text-text-muted">
           {/* With a filter on, the plain total would contradict the list below
               it; `2/7` says both "two shown" and "seven exist". */}
           {trimmedQuery ? `${visible.length}/${headings.length}` : headings.length}
@@ -139,7 +139,7 @@ export default function NoteOutlinePanel({
             placeholder={t(lang, "outlineSearch")}
             aria-label={t(lang, "outlineSearch")}
             spellCheck={false}
-            className="h-6 w-full rounded-md border border-border/70 bg-bg-primary pl-6 pr-6 text-[11px] text-text-primary placeholder:text-text-muted/80"
+            className="h-6 w-full rounded-md border border-border/70 bg-bg-primary pl-6 pr-6 text-xs text-text-primary placeholder:text-text-muted/80"
           />
           {query && (
             <button
@@ -160,7 +160,7 @@ export default function NoteOutlinePanel({
 
       <div ref={listRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-1.5 pb-2">
         {visible.length === 0 ? (
-          <div className="px-1 py-1 text-[11px] leading-5 text-text-muted">
+          <div className="px-1 py-1 text-xs leading-5 text-text-muted">
             {trimmedQuery ? (
               <p>{t(lang, "outlineNoMatch")}</p>
             ) : (
@@ -181,7 +181,7 @@ export default function NoteOutlinePanel({
                 aria-current={active ? "location" : undefined}
                 onClick={() => onSelect(heading)}
                 style={{ paddingLeft: BASE_INDENT + (heading.level - 1) * INDENT_STEP }}
-                className={`block w-full break-words rounded-md py-[3px] pr-2 text-left text-[12px] leading-[18px] transition-colors ${
+                className={`block w-full break-words rounded-md py-[3px] pr-2 text-left text-xs leading-[18px] transition-colors ${
                   active
                     ? "bg-bg-active text-text-primary"
                     : heading.level === 1

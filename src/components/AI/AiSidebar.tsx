@@ -159,7 +159,7 @@ const ReasoningBlockImpl: React.FC<{ reasoning: string; active: boolean }> = ({
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
-        className="flex w-full cursor-pointer items-center gap-1.5 px-2.5 py-1.5 text-left text-[11px] text-text-muted transition-colors hover:text-text-primary"
+        className="flex w-full cursor-pointer items-center gap-1.5 px-2.5 py-1.5 text-left text-xs text-text-muted transition-colors hover:text-text-primary"
       >
         <Brain size={11} className={active ? "animate-pulse" : undefined} />
         <span className="flex-1">
@@ -173,7 +173,7 @@ const ReasoningBlockImpl: React.FC<{ reasoning: string; active: boolean }> = ({
       {open && (
         <div
           ref={containerRef}
-          className="max-h-40 overflow-y-auto whitespace-pre-wrap border-t border-border/60 px-2.5 py-2 text-[11px] leading-relaxed text-text-muted"
+          className="max-h-40 overflow-y-auto whitespace-pre-wrap border-t border-border/60 px-2.5 py-2 text-xs leading-relaxed text-text-muted"
         >
           <div ref={contentRef}>{reasoning}</div>
         </div>
@@ -259,7 +259,7 @@ const NoteWritePermission: React.FC<NoteWritePermissionProps> = ({
       className={`relative flex-shrink-0 ${disabled ? "pointer-events-none opacity-40" : ""}`}
       title={disabled ? t(lang, "aiPermLocalOnly") : t(lang, "aiPermLabel")}
     >
-      <div className="flex items-center rounded-full border border-border/60 bg-bg-secondary/50 p-0.5 text-[11px]">
+      <div className="flex items-center rounded-full border border-border/60 bg-bg-secondary/50 p-0.5 text-2xs">
         <button
           type="button"
           onClick={() => {
@@ -299,14 +299,14 @@ const NoteWritePermission: React.FC<NoteWritePermissionProps> = ({
               <p className="text-xs font-medium text-text-primary">
                 {t(lang, "aiPermConfirmTitle")}
               </p>
-              <p className="mt-1 text-[11px] leading-relaxed text-text-muted">
+              <p className="mt-1 text-xs leading-relaxed text-text-muted">
                 {t(lang, "aiPermConfirmBody")}
               </p>
               <div className="mt-2.5 flex justify-end gap-1.5">
                 <button
                   type="button"
                   onClick={() => setConfirming(false)}
-                  className="cursor-pointer rounded-lg px-2.5 py-1 text-[11px] text-text-muted transition-colors hover:bg-bg-hover hover:text-text-primary"
+                  className="cursor-pointer rounded-lg px-2.5 py-1 text-xs text-text-muted transition-colors hover:bg-bg-hover hover:text-text-primary"
                 >
                   {t(lang, "aiCancel")}
                 </button>
@@ -316,7 +316,7 @@ const NoteWritePermission: React.FC<NoteWritePermissionProps> = ({
                     onChange("full");
                     setConfirming(false);
                   }}
-                  className="cursor-pointer rounded-lg bg-amber-500/90 px-2.5 py-1 text-[11px] font-medium text-white transition-opacity hover:opacity-90"
+                  className="cursor-pointer rounded-lg bg-amber-500/90 px-2.5 py-1 text-xs font-medium text-white transition-opacity hover:opacity-90"
                 >
                   {t(lang, "aiPermConfirmOk")}
                 </button>
@@ -353,7 +353,7 @@ const MessageActions: React.FC<{ message: AiChatMessage }> = ({ message }) => {
 
   return (
     <div className="flex items-center gap-0.5">
-      <span className="mr-1 select-none text-[10px] tabular-nums text-text-muted/70">
+      <span className="mr-1 select-none text-xs tabular-nums text-text-muted/70">
         {formatTime(message.createdAt, lang)}
       </span>
       {message.content && (
@@ -426,7 +426,7 @@ const MessageRowImpl: React.FC<{
             {message.content}
           </div>
           <div className="mt-1 flex items-center gap-0.5 opacity-0 transition-opacity duration-150 group-hover:opacity-100">
-            <span className="select-none text-[10px] tabular-nums text-text-muted/70">
+            <span className="select-none text-xs tabular-nums text-text-muted/70">
               {formatTime(message.createdAt, lang)}
             </span>
             <button
@@ -489,7 +489,7 @@ const MessageRowImpl: React.FC<{
           </div>
         )}
         {message.truncated && !message.streaming && (
-          <div className="mt-1 text-[11px] leading-relaxed text-amber-500">
+          <div className="mt-1 text-xs leading-relaxed text-amber-500">
             {t(lang, "aiTruncated")}
           </div>
         )}
@@ -502,7 +502,7 @@ const MessageRowImpl: React.FC<{
                   type="button"
                   onClick={() => setOpenDiffIndex(openDiffIndex === index ? null : index)}
                   title={t(lang, "aiViewDiff")}
-                  className={`flex cursor-pointer items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] transition-colors ${
+                  className={`flex cursor-pointer items-center gap-1 rounded-full border px-2 py-0.5 text-2xs transition-colors ${
                     edit.undone
                       ? "border-border/60 text-text-muted"
                       : "border-amber-500/30 bg-amber-500/10 text-amber-500 hover:border-amber-500/60"
@@ -523,7 +523,7 @@ const MessageRowImpl: React.FC<{
                   type="button"
                   onClick={() => void undoMessageEdits(message.id)}
                   title={t(lang, "aiUndoEdit")}
-                  className="flex cursor-pointer items-center gap-1 rounded-full border border-border/60 px-2 py-0.5 text-[10px] text-text-muted transition-colors hover:border-accent/40 hover:text-text-primary"
+                  className="flex cursor-pointer items-center gap-1 rounded-full border border-border/60 px-2 py-0.5 text-2xs text-text-muted transition-colors hover:border-accent/40 hover:text-text-primary"
                 >
                   <Undo2 size={10} />
                   {t(lang, "aiUndoEdit")}
@@ -625,22 +625,22 @@ const NoteEditDiff: React.FC<{ edit: AiNoteEdit; lang: "zh" | "en" }> = ({ edit,
 
   if (unavailable) {
     return (
-      <p className="mt-1 rounded-lg border border-border/60 px-2 py-1.5 text-[10px] text-text-muted">
+      <p className="mt-1 rounded-lg border border-border/60 px-2 py-1.5 text-xs text-text-muted">
         {t(lang, "aiDiffUnavailable")}
       </p>
     );
   }
   if (!lines) {
-    return <p className="mt-1 px-1 text-[10px] text-text-muted">…</p>;
+    return <p className="mt-1 px-1 text-xs text-text-muted">…</p>;
   }
   return (
     <div className="mt-1 max-h-64 overflow-auto rounded-lg border border-border/60 bg-bg-primary/60">
       {tooLong && (
-        <p className="border-b border-border/60 px-2 py-1 text-[10px] text-text-muted">
+        <p className="border-b border-border/60 px-2 py-1 text-xs text-text-muted">
           {t(lang, "aiDiffTooLong")}
         </p>
       )}
-      <div className="px-2 py-1 font-mono text-[10px] leading-relaxed">
+      <div className="px-2 py-1 font-mono text-xs leading-relaxed">
         {lines.map((line, index) => (
           <div
             key={`${index}-${line.type}`}
@@ -698,7 +698,7 @@ const EditUndoBar: React.FC = () => {
 
   const titles = pendingEdits.map((edit) => edit.noteTitle).join("、");
   return (
-    <div className="ai-edit-bar mb-1 flex items-center gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5 text-[11px] text-amber-600">
+    <div className="ai-edit-bar mb-1 flex items-center gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5 text-xs text-amber-600">
       <Pencil size={11} className="flex-shrink-0" />
       <span className="min-w-0 flex-1 truncate">
         {t(lang, "aiEditApplied")}
@@ -911,7 +911,7 @@ const AiSidebar: React.FC<AiSidebarProps> = ({ onOpenSettings }) => {
             removed, only moved: the dot keeps it in `title` and `aria-label`,
             which is where "why can't I send" is actually asked. */}
         <div className="flex min-w-0 flex-1 items-center gap-1.5">
-          <span className="truncate text-[13px] font-medium leading-none text-text-primary">
+          <span className="truncate text-compact font-medium leading-none text-text-primary">
             {headerModelLabel}
           </span>
           <span
@@ -986,14 +986,14 @@ const AiSidebar: React.FC<AiSidebarProps> = ({ onOpenSettings }) => {
                 <p className="text-xs font-medium text-text-primary">
                   {t(lang, "aiClearConfirmTitle")}
                 </p>
-                <p className="mt-1 text-[11px] leading-relaxed text-text-muted">
+                <p className="mt-1 text-xs leading-relaxed text-text-muted">
                   {t(lang, "aiClearConfirmBody")}
                 </p>
                 <div className="mt-2.5 flex justify-end gap-1.5">
                   <button
                     type="button"
                     onClick={() => setConfirmingClear(false)}
-                    className="cursor-pointer rounded-lg px-2.5 py-1 text-[11px] text-text-muted transition-colors hover:bg-bg-hover hover:text-text-primary"
+                    className="cursor-pointer rounded-lg px-2.5 py-1 text-xs text-text-muted transition-colors hover:bg-bg-hover hover:text-text-primary"
                   >
                     {t(lang, "aiCancel")}
                   </button>
@@ -1003,7 +1003,7 @@ const AiSidebar: React.FC<AiSidebarProps> = ({ onOpenSettings }) => {
                       clearChat();
                       setConfirmingClear(false);
                     }}
-                    className="cursor-pointer rounded-lg bg-danger/90 px-2.5 py-1 text-[11px] font-medium text-on-danger transition-opacity hover:opacity-90"
+                    className="cursor-pointer rounded-lg bg-danger/90 px-2.5 py-1 text-xs font-medium text-on-danger transition-opacity hover:opacity-90"
                   >
                     {t(lang, "aiClearConfirmOk")}
                   </button>
@@ -1023,7 +1023,7 @@ const AiSidebar: React.FC<AiSidebarProps> = ({ onOpenSettings }) => {
                 className="absolute right-0 top-full z-30 mt-1 w-64 rounded-xl border border-border bg-bg-primary p-1.5 shadow-lg"
               >
                 {sortedConversations.length === 0 ? (
-                  <p className="px-2 py-4 text-center text-[11px] text-text-muted">
+                  <p className="px-2 py-4 text-center text-xs text-text-muted">
                     {t(lang, "aiNoConversations")}
                   </p>
                 ) : (
@@ -1057,7 +1057,7 @@ const AiSidebar: React.FC<AiSidebarProps> = ({ onOpenSettings }) => {
                           />
                         ) : confirmingDeleteId === conversation.id ? (
                           <div className="flex min-w-0 flex-1 items-center gap-1.5">
-                            <span className="min-w-0 flex-1 truncate text-[11px] text-danger">
+                            <span className="min-w-0 flex-1 truncate text-xs text-danger">
                               {t(lang, "aiDeleteConversationTitle")}
                             </span>
                             <button
@@ -1066,14 +1066,14 @@ const AiSidebar: React.FC<AiSidebarProps> = ({ onOpenSettings }) => {
                                 deleteConversation(conversation.id);
                                 setConfirmingDeleteId(null);
                               }}
-                              className="flex-shrink-0 cursor-pointer rounded-md bg-danger/90 px-2 py-0.5 text-[11px] font-medium text-on-danger transition-opacity hover:opacity-90"
+                              className="flex-shrink-0 cursor-pointer rounded-md bg-danger/90 px-2 py-0.5 text-xs font-medium text-on-danger transition-opacity hover:opacity-90"
                             >
                               {t(lang, "aiClearConfirmOk")}
                             </button>
                             <button
                               type="button"
                               onClick={() => setConfirmingDeleteId(null)}
-                              className="flex-shrink-0 cursor-pointer rounded-md px-1.5 py-0.5 text-[11px] text-text-muted transition-colors hover:bg-bg-hover"
+                              className="flex-shrink-0 cursor-pointer rounded-md px-1.5 py-0.5 text-xs text-text-muted transition-colors hover:bg-bg-hover"
                             >
                               {t(lang, "aiCancel")}
                             </button>
@@ -1095,7 +1095,7 @@ const AiSidebar: React.FC<AiSidebarProps> = ({ onOpenSettings }) => {
                                 the tag says who owns them, because opening one
                                 switches the model back to 小青. */}
                             {currentChannel !== null && conversation.endpointId === null && (
-                              <span className="flex-shrink-0 rounded bg-bg-hover px-1 text-[10px] leading-4 text-text-muted">
+                              <span className="flex-shrink-0 rounded bg-bg-hover px-1 text-xs leading-4 text-text-muted">
                                 {t(lang, "aiModelLocal")}
                               </span>
                             )}
@@ -1174,7 +1174,7 @@ const AiSidebar: React.FC<AiSidebarProps> = ({ onOpenSettings }) => {
                           sampleExampleIndices(EXAMPLE_KEYS.length, EXAMPLE_COUNT, current),
                         )
                       }
-                      className="mx-auto mt-1 flex cursor-pointer items-center gap-1 rounded-lg px-2 py-1 text-[11px] text-text-muted transition-all hover:bg-bg-hover hover:text-text-primary active:scale-95"
+                      className="mx-auto mt-1 flex cursor-pointer items-center gap-1 rounded-lg px-2 py-1 text-xs text-text-muted transition-all hover:bg-bg-hover hover:text-text-primary active:scale-95"
                       aria-label={t(lang, "aiShuffleExamples")}
                     >
                       <RefreshCw size={11} />
@@ -1200,7 +1200,7 @@ const AiSidebar: React.FC<AiSidebarProps> = ({ onOpenSettings }) => {
               send/stop button embedded at the bottom-right. */}
           <div className="ai-composer flex-shrink-0 pb-3 pt-1">
             {missingKeyForSelection && (
-              <div className="mb-2 flex items-start gap-1.5 px-1 text-[11px] leading-relaxed text-text-muted">
+              <div className="mb-2 flex items-start gap-1.5 px-1 text-xs leading-relaxed text-text-muted">
                 <span className="min-w-0 flex-1">{t(lang, "aiNoKeyHint")}</span>
                 <button
                   type="button"

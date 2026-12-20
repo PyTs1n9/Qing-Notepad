@@ -207,7 +207,7 @@ export default function AnnouncementBoard({
       </div>
 
       {visible.length === 0 ? (
-        <p className="px-3 py-3 text-[11px] leading-5 text-text-muted">{t(lang, "announcementEmpty")}</p>
+        <p className="px-3 py-3 text-xs leading-5 text-text-muted">{t(lang, "announcementEmpty")}</p>
       ) : (
         <div
           // `flex-1` lets the list own exactly the space the panel got from the
@@ -274,7 +274,7 @@ export default function AnnouncementBoard({
                     <button
                       type="button"
                       onClick={() => void openInDefaultBrowser(link.url)}
-                      className="mt-2 inline-flex items-center gap-1.5 rounded-md border border-border bg-bg-primary px-2 py-1 text-[11px] font-medium text-accent-text transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out)] hover:bg-bg-hover"
+                      className="mt-2 inline-flex items-center gap-1.5 rounded-md border border-border bg-bg-primary px-2 py-1 text-xs font-medium text-accent-text transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out)] hover:bg-bg-hover"
                     >
                       {link.label || link.url}
                       <ExternalLink size={10} className="flex-shrink-0" />

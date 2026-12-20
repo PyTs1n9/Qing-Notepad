@@ -96,7 +96,7 @@ export default function NoteWindowChrome({
           </span>
           <span
             data-tauri-drag-region
-            className="shrink-0 text-[11px] font-normal text-text-muted"
+            className="shrink-0 text-xs font-normal text-text-muted"
           >
             Qing Notepad
           </span>
@@ -104,7 +104,7 @@ export default function NoteWindowChrome({
             <span
               data-tauri-drag-region
               title={hintDetail}
-              className="shrink-0 rounded-full border border-border px-1.5 text-[10px] leading-4 font-normal text-text-muted"
+              className="shrink-0 rounded-full border border-border px-1.5 text-2xs leading-4 font-normal text-text-muted"
             >
               {hint}
             </span>
@@ -158,7 +158,7 @@ export default function NoteWindowChrome({
           type="button"
           onClick={onReturn}
           title={t(lang, "returnToMainApp")}
-          className="note-window-return flex h-6 shrink-0 items-center gap-1 rounded-md border border-border px-2 text-[11px] font-medium text-text-secondary transition-colors hover:border-accent/45 hover:bg-bg-hover hover:text-text-primary"
+          className="note-window-return flex h-6 shrink-0 items-center gap-1 rounded-md border border-border px-2 text-xs font-medium text-text-secondary transition-colors hover:border-accent/45 hover:bg-bg-hover hover:text-text-primary"
         >
           <ArrowLeft size={12} aria-hidden="true" />
           {t(lang, "returnToMainApp")}

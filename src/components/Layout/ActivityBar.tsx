@@ -99,7 +99,7 @@ const ActivityBar: React.FC<ActivityBarProps> = ({
                 // badge-shaped smudge at 44px wide.
                 <span
                   aria-hidden="true"
-                  className="absolute -right-0.5 -top-0.5 flex h-[13px] min-w-[13px] items-center justify-center rounded-full bg-accent px-1 text-[9px] font-semibold leading-none text-on-accent"
+                  className="absolute -right-0.5 -top-0.5 flex h-[13px] min-w-[13px] items-center justify-center rounded-full bg-accent px-1 text-2xs font-semibold leading-none text-on-accent"
                 >
                   {badge > 9 ? "9+" : badge}
                 </span>

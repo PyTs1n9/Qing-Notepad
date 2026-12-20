@@ -356,12 +356,12 @@ const WorkspaceSidebar: React.FC = () => {
             bordered switcher card inside it - that hero is the single reason
             this column did not look like the other two. */}
         <div className="flex h-9 flex-shrink-0 items-center justify-between gap-2 border-b border-border px-3">
-          <h2 className="min-w-0 truncate text-[11px] font-semibold uppercase tracking-[0.08em] text-text-muted">
+          <h2 className="min-w-0 truncate text-xs font-semibold uppercase tracking-[0.08em] text-text-muted">
             {t(lang, "workspaceTitle")}
           </h2>
           <div className="flex flex-shrink-0 items-center gap-0.5">
             <span
-              className="mr-1 text-[11px] font-semibold leading-none tabular-nums text-text-muted"
+              className="mr-1 text-xs font-semibold leading-none tabular-nums text-text-muted"
               title={t(lang, "workspaceDocuments")}
             >
               {documents.length}
@@ -404,10 +404,10 @@ const WorkspaceSidebar: React.FC = () => {
             disabled={workspaces.length === 0}
             tone="plain"
             containerClassName="min-w-0 flex-1"
-            triggerClassName="h-8 text-[13px] font-medium"
+            triggerClassName="h-8 text-compact font-medium"
           />
           {activeWorkspace && (
-            <span className="flex-shrink-0 rounded-full bg-bg-hover px-1.5 py-0.5 text-[10px] font-medium text-text-muted">
+            <span className="flex-shrink-0 rounded-full bg-bg-hover px-1.5 py-0.5 text-2xs font-medium text-text-muted">
               {roleLabel(lang, activeWorkspace.role)}
             </span>
           )}
@@ -455,8 +455,8 @@ const WorkspaceSidebar: React.FC = () => {
                 title={t(lang, "overviewBackToOverview")}
                 className={`relative flex h-8 w-full items-center gap-1.5 rounded-lg px-2 text-left ${
                   activeDocumentId
-                    ? "text-[13px] text-text-secondary hover:bg-bg-hover hover:text-text-primary"
-                    : "flat-active-row text-[13px] font-medium text-text-primary"
+                    ? "text-compact text-text-secondary hover:bg-bg-hover hover:text-text-primary"
+                    : "flat-active-row text-compact font-medium text-text-primary"
                 }`}
               >
                 {!activeDocumentId && <span className="absolute bottom-2 left-0 top-2 w-0.5 rounded-r-full bg-accent" />}
@@ -537,8 +537,8 @@ const WorkspaceSidebar: React.FC = () => {
                   title={document.title}
                   className={`relative flex h-8 w-full items-center gap-1.5 overflow-hidden rounded-lg px-2 text-left ${
                     isActive
-                      ? "flat-active-row text-[13px] font-medium text-text-primary"
-                      : "text-[13px] text-text-secondary hover:bg-bg-hover hover:text-text-primary"
+                      ? "flat-active-row text-compact font-medium text-text-primary"
+                      : "text-compact text-text-secondary hover:bg-bg-hover hover:text-text-primary"
                   }`}
                 >
                   {isActive && <span className="absolute bottom-2 left-0 top-2 w-0.5 rounded-r-full bg-accent" />}
@@ -554,7 +554,7 @@ const WorkspaceSidebar: React.FC = () => {
                     <PublicationIcon size={13} strokeWidth={1.8} />
                   </span>
                   <span className="min-w-0 flex-1 truncate">{document.title}</span>
-                  <span className="flex-shrink-0 text-[10px] tabular-nums text-text-muted">{documentDateLabel}</span>
+                  <span className="flex-shrink-0 text-xs tabular-nums text-text-muted">{documentDateLabel}</span>
                 </button>
               </div>
             );
@@ -688,7 +688,7 @@ const WorkspaceSidebar: React.FC = () => {
             </span>
             <div className="min-w-0 flex-1">
               <h3 className="text-sm font-semibold text-text-primary">{t(lang, "documentDetails")}</h3>
-              <p className="mt-0.5 truncate text-[11px] text-text-muted">{detailedDocument.title}</p>
+              <p className="mt-0.5 truncate text-xs text-text-muted">{detailedDocument.title}</p>
             </div>
             <button
               type="button"
@@ -717,8 +717,8 @@ const WorkspaceSidebar: React.FC = () => {
                 : []),
             ].map(([label, value]) => (
               <div key={label} className="min-w-0 rounded-lg border border-border bg-bg-secondary/40 px-3 py-2">
-                <div className="text-[11px] text-text-muted">{label}</div>
-                <div className="mt-0.5 break-words text-[13px] leading-relaxed text-text-primary">{value}</div>
+                <div className="text-xs text-text-muted">{label}</div>
+                <div className="mt-0.5 break-words text-compact leading-relaxed text-text-primary">{value}</div>
               </div>
             ))}
           </div>

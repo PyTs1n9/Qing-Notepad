@@ -52,7 +52,7 @@ class PanelErrorBoundary extends React.Component<
             <p className="mt-1 text-xs leading-relaxed text-text-muted">
               {t(lang, "panelCrashBody")}
             </p>
-            <pre className="mt-2 max-h-32 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-bg-primary px-2 py-1.5 text-[11px] leading-relaxed text-danger">
+            <pre className="mt-2 max-h-32 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-bg-primary px-2 py-1.5 text-xs leading-relaxed text-danger">
               {error.message || String(error)}
             </pre>
             <button

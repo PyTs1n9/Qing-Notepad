@@ -62,7 +62,7 @@ const ROW = "plugin-detail-row flex w-full min-h-[34px] items-center gap-2.5 rou
 // `truncate` is what makes these shrinkable: `overflow: hidden` drops the flex
 // automatic minimum size, so no `min-w-0` is needed - and none is wanted, since
 // `min-w-` would turn the 360 wrapping rule back into an overflow.
-const LABEL = "plugin-detail-label flex-1 truncate text-[13px] leading-[18px] text-text-primary";
+const LABEL = "plugin-detail-label flex-1 truncate text-compact leading-[18px] text-text-primary";
 
 const PRIMARY_BUTTON =
   "flex h-8 flex-shrink-0 items-center justify-center gap-1.5 rounded-lg bg-accent px-3 text-xs font-medium text-on-accent transition-colors hover:bg-accent-hover active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60";
@@ -81,10 +81,10 @@ type LogState = {
 
 const MetaRow: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
   <div className="plugin-detail-meta-row flex items-start gap-3 border-b border-border/60 px-3.5 py-2 last:border-b-0">
-    <span className="plugin-detail-meta-label w-[72px] flex-shrink-0 text-[11px] leading-4 text-text-muted">
+    <span className="plugin-detail-meta-label w-[72px] flex-shrink-0 text-xs leading-4 text-text-muted">
       {label}
     </span>
-    <span className="min-w-0 flex-1 break-words text-[11px] leading-4 text-text-secondary">
+    <span className="min-w-0 flex-1 break-words text-xs leading-4 text-text-secondary">
       {children}
     </span>
   </div>
@@ -205,18 +205,18 @@ const PluginDetailBody: React.FC = () => {
 
   const chromeBar = (
     <div className="flex h-9 flex-shrink-0 items-center gap-2 border-b border-border px-3">
-      <h1 className="plugin-detail-chrome-prefix text-[11px] font-semibold uppercase tracking-[0.08em] text-text-muted">
+      <h1 className="plugin-detail-chrome-prefix text-xs font-semibold uppercase tracking-[0.08em] text-text-muted">
         {t(lang, "pluginsTitle")}
       </h1>
       {updates > 0 && (
-        <span className="flex-shrink-0 rounded bg-accent-light px-1.5 py-0.5 text-[10px] font-medium text-accent-text">
+        <span className="flex-shrink-0 rounded bg-accent-light px-1.5 py-0.5 text-xs font-medium text-accent-text">
           {updates}
         </span>
       )}
       {name && (
         // Hidden from screen readers: the hero below already names the plugin,
         // and a duplicate would be read twice on every selection.
-        <span aria-hidden="true" className="min-w-0 truncate text-[11px] text-text-muted">
+        <span aria-hidden="true" className="min-w-0 truncate text-xs text-text-muted">
           <span className="plugin-detail-chrome-prefix">/ </span>
           {name}
         </span>
@@ -432,7 +432,7 @@ const PluginDetailBody: React.FC = () => {
         busyPermission={busyPermission}
       />
       {record && granted.length > 0 && (
-        <p className="px-3.5 pb-3 text-[11px] leading-relaxed text-text-muted">
+        <p className="px-3.5 pb-3 text-xs leading-relaxed text-text-muted">
           {t(lang, "pluginLockedNote")}
         </p>
       )}
@@ -456,11 +456,11 @@ const PluginDetailBody: React.FC = () => {
                 {command.title}
               </span>
               {command.category && (
-                <span className="plugin-command-category flex-shrink-0 text-[11px] leading-4 text-text-muted">
+                <span className="plugin-command-category flex-shrink-0 text-xs leading-4 text-text-muted">
                   {command.category}
                 </span>
               )}
-              <span className="plugin-command-hint flex-shrink-0 font-mono text-[11px] leading-4 text-text-muted">
+              <span className="plugin-command-hint flex-shrink-0 font-mono text-xs leading-4 text-text-muted">
                 Ctrl+Shift+P
               </span>
             </li>
@@ -524,22 +524,22 @@ const PluginDetailBody: React.FC = () => {
           <header className="plugin-detail-header flex items-start gap-3">
             <div className="min-w-0 flex-1">
               <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-                <h1 className="plugin-detail-title brand-face min-w-0 truncate text-[19px] leading-tight text-text-primary">
+                <h1 className="plugin-detail-title brand-face min-w-0 truncate text-heading leading-tight text-text-primary">
                   {name}
                 </h1>
                 {updateAvailable && (
-                  <span className="flex flex-shrink-0 items-center gap-1 rounded-full border border-accent/15 bg-accent-light px-2 py-0.5 text-[11px] font-semibold text-accent-text">
+                  <span className="flex flex-shrink-0 items-center gap-1 rounded-full border border-accent/15 bg-accent-light px-2 py-0.5 text-2xs font-semibold text-accent-text">
                     <ArrowUp size={12} />
                     {t(lang, "pluginUpdateAvailable")}
                   </span>
                 )}
                 {record && !record.enabled && (
-                  <span className="flex-shrink-0 rounded-full border border-border px-2 py-0.5 text-[11px] font-semibold text-text-secondary">
+                  <span className="flex-shrink-0 rounded-full border border-border px-2 py-0.5 text-2xs font-semibold text-text-secondary">
                     {t(lang, "pluginDisabled")}
                   </span>
                 )}
               </div>
-              <p className="mt-1 text-[11px] leading-4 text-text-muted">
+              <p className="mt-1 text-xs leading-4 text-text-muted">
                 {[author, version ? `v${version}` : null, sourceLabel].filter(Boolean).join(" · ")}
               </p>
             </div>
@@ -560,7 +560,7 @@ const PluginDetailBody: React.FC = () => {
           )}
 
           {description && (
-            <p className="mt-3 max-w-[60ch] text-[13px] leading-[21px] text-text-secondary">
+            <p className="mt-3 max-w-[60ch] text-compact leading-[21px] text-text-secondary">
               {description}
             </p>
           )}
@@ -603,7 +603,7 @@ const PluginDetailBody: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setLog({ status: "idle", lines: [] })}
-                    className="flex-shrink-0 rounded px-1 text-[11px] font-medium text-text-secondary transition-colors hover:text-text-primary"
+                    className="flex-shrink-0 rounded px-1 text-xs font-medium text-text-secondary transition-colors hover:text-text-primary"
                   >
                     {t(lang, "close")}
                   </button>
@@ -617,7 +617,7 @@ const PluginDetailBody: React.FC = () => {
                     className={`${ROW} text-left transition-colors hover:bg-bg-hover/40`}
                   >
                     <ScrollText size={14} className="flex-shrink-0 text-text-muted" />
-                    <span className="text-[13px] leading-[18px] text-text-primary">
+                    <span className="text-compact leading-[18px] text-text-primary">
                       {t(lang, "pluginViewLog")}
                     </span>
                     <ChevronRight size={13} className="ml-auto flex-shrink-0 text-text-muted" />
@@ -638,7 +638,7 @@ const PluginDetailBody: React.FC = () => {
                   >
                     <CircleAlert size={13} className="mt-px flex-shrink-0 text-text-secondary" />
                     <p
-                      className="min-w-0 flex-1 break-words text-[11px] leading-4 text-text-primary"
+                      className="min-w-0 flex-1 break-words text-xs leading-4 text-text-primary"
                       title={log.message}
                     >
                       {t(lang, "pluginLogLoadFailed")}
@@ -646,7 +646,7 @@ const PluginDetailBody: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => void loadLog()}
-                      className="flex-shrink-0 text-[11px] font-medium text-text-secondary underline-offset-2 transition-colors hover:text-text-primary hover:underline"
+                      className="flex-shrink-0 text-xs font-medium text-text-secondary underline-offset-2 transition-colors hover:text-text-primary hover:underline"
                     >
                       {t(lang, "pluginLogRetry")}
                     </button>
@@ -654,7 +654,7 @@ const PluginDetailBody: React.FC = () => {
                 )}
 
                 {log.status === "ready" && (
-                  <pre className="plugin-log-pre max-h-56 overflow-auto whitespace-pre-wrap break-words px-2 py-2 font-mono text-[11px] leading-[18px] text-text-secondary">
+                  <pre className="plugin-log-pre max-h-56 overflow-auto whitespace-pre-wrap break-words px-2 py-2 font-mono text-xs leading-[18px] text-text-secondary">
                     {log.lines.length === 0 ? t(lang, "pluginLogEmpty") : log.lines.join("\n")}
                   </pre>
                 )}
@@ -672,7 +672,7 @@ const PluginDetailBody: React.FC = () => {
                   {/* A permanent caption, not a `title`: after a broken update
                       this row is the only way back, and `title` is hover-only -
                       invisible to keyboard and touch. */}
-                  <p className="min-w-0 text-[11px] leading-4 text-text-muted">
+                  <p className="min-w-0 text-xs leading-4 text-text-muted">
                     {tWithParams(lang, "pluginRollbackHint", { version: record.previousVersion })}
                   </p>
                   <button
@@ -687,7 +687,7 @@ const PluginDetailBody: React.FC = () => {
                 </div>
               )}
               <div className="flex items-center justify-between gap-3 px-3.5 py-2.5">
-                <p className="min-w-0 text-[11px] leading-4 text-text-muted">
+                <p className="min-w-0 text-xs leading-4 text-text-muted">
                   {t(lang, "pluginUninstallConsequence")}
                 </p>
                 <button

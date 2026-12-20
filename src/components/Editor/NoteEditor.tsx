@@ -899,7 +899,7 @@ const NoteEditor: React.FC<NoteEditorProps> = ({ onExportNote }) => {
               {activeNote.tags.map((tag) => (
                 <span
                   key={tag}
-                  className="rounded-full bg-accent-light/85 px-1.5 py-0.5 text-[10px] leading-none text-accent-text"
+                  className="rounded-full bg-accent-light/85 px-1.5 py-0.5 text-2xs leading-none text-accent-text"
                 >
                   #{tag}
                 </span>

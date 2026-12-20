@@ -63,7 +63,7 @@ const PermissionPrompt: React.FC<PermissionPromptProps> = ({
             lang={lang}
             emphasize={isUpdate ? state.added : []}
           />
-          <p className="mt-3 text-[11px] leading-relaxed text-text-muted">
+          <p className="mt-3 text-xs leading-relaxed text-text-muted">
             {t(lang, "pluginsSidebarFooterHint")}
           </p>
         </div>

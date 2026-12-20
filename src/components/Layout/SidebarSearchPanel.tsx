@@ -224,7 +224,7 @@ const SidebarSearchPanel = ({
       {trimmed !== "" && (
         <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-1">
           {pendingReads > 0 && (
-            <p className="px-2 pb-1 pt-1 text-[10px] text-text-muted">
+            <p className="px-2 pb-1 pt-1 text-xs text-text-muted">
               {t(lang, "sidebarSearchIndexing")}
             </p>
           )}
@@ -267,11 +267,11 @@ const SidebarSearchPanel = ({
                       }`}
                     >
                       <span className="flex min-w-0 flex-1 flex-col">
-                        <span className="truncate text-[13px] font-medium text-text-primary">
+                        <span className="truncate text-compact font-medium text-text-primary">
                           <Highlighted text={titleText} ranges={titleRanges} />
                         </span>
                         {hit.snippet && (
-                          <span className="line-clamp-2 text-[11px] leading-relaxed text-text-muted">
+                          <span className="line-clamp-2 text-xs leading-relaxed text-text-muted">
                             {hit.snippet.clippedHead && "…"}
                             <Highlighted text={hit.snippet.text} ranges={hit.snippet.ranges} />
                             {hit.snippet.clippedTail && "…"}
@@ -279,7 +279,7 @@ const SidebarSearchPanel = ({
                         )}
                       </span>
                       <span
-                        className="inline-flex h-[17px] min-w-[17px] shrink-0 items-center justify-center rounded-full border border-border/70 bg-bg-primary/70 px-1.5 text-[10px] font-semibold tabular-nums text-text-muted"
+                        className="inline-flex h-[17px] min-w-[17px] shrink-0 items-center justify-center rounded-full border border-border/70 bg-bg-primary/70 px-1.5 text-2xs font-semibold tabular-nums text-text-muted"
                         aria-label={countLabel}
                       >
                         {/* Capped at the exported constant, so the label and the
@@ -294,7 +294,7 @@ const SidebarSearchPanel = ({
           )}
 
           {truncated && (
-            <p className="px-2 py-1 text-[10px] text-text-muted">
+            <p className="px-2 py-1 text-xs text-text-muted">
               {tWithParams(lang, "sidebarSearchTruncated", {
                 total: result.totalMatched,
                 shown: result.hits.length,

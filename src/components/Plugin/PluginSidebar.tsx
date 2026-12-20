@@ -61,7 +61,7 @@ const Row: React.FC<RowProps> = ({ title, subtitle, active, enabled, update, upd
           {/* `leading-[18px]` is load-bearing: an arbitrary font-size alone
               inherits line-height 1.5 (19.5px) and the 38px row becomes 40. */}
           <span
-            className={`truncate text-[13px] leading-[18px] text-text-primary ${
+            className={`truncate text-compact leading-[18px] text-text-primary ${
               active ? "font-medium" : "font-normal"
             }`}
           >
@@ -69,7 +69,7 @@ const Row: React.FC<RowProps> = ({ title, subtitle, active, enabled, update, upd
           </span>
         </span>
         <span
-          className={`block truncate text-[11px] leading-4 ${
+          className={`block truncate text-xs leading-4 ${
             active ? "text-text-primary" : "text-text-secondary"
           }`}
         >
@@ -238,15 +238,15 @@ const PluginSidebar: React.FC = () => {
     if ((!hydrated || indexLoading) && indexIsEmpty) {
       return (
         <div className="px-2 py-1.5">
-          <LoadingText label={t(lang, "pluginsIndexLoading")} className="text-[11px] text-text-muted" />
+          <LoadingText label={t(lang, "pluginsIndexLoading")} className="text-xs text-text-muted" />
         </div>
       );
     }
     if (indexIsEmpty && indexStatus === "missing") {
       return (
         <div className="px-2 py-1.5">
-          <p className="text-[11px] leading-4 text-text-muted">{t(lang, "pluginsIndexMissing")}</p>
-          <p className="mt-0.5 text-[11px] leading-4 text-text-muted">
+          <p className="text-xs leading-4 text-text-muted">{t(lang, "pluginsIndexMissing")}</p>
+          <p className="mt-0.5 text-xs leading-4 text-text-muted">
             {t(lang, "pluginsIndexMissingBody")}
           </p>
         </div>
@@ -254,14 +254,14 @@ const PluginSidebar: React.FC = () => {
     }
     if (indexIsEmpty) {
       return (
-        <p className="px-2 py-1.5 text-[11px] leading-4 text-text-muted">
+        <p className="px-2 py-1.5 text-xs leading-4 text-text-muted">
           {t(lang, "pluginsEmptyAvailable")}
         </p>
       );
     }
     if (allInstalled) {
       return (
-        <p className="px-2 py-1.5 text-[11px] leading-4 text-text-muted">
+        <p className="px-2 py-1.5 text-xs leading-4 text-text-muted">
           {t(lang, "pluginsAvailableAllInstalled")}
         </p>
       );
@@ -271,14 +271,14 @@ const PluginSidebar: React.FC = () => {
     // everything is a dead end unless the state itself offers the way out.
     return (
       <div className="py-1.5">
-        <p className="px-2 text-[11px] leading-4 text-text-muted">{t(lang, "pluginsSearchNoResult")}</p>
+        <p className="px-2 text-xs leading-4 text-text-muted">{t(lang, "pluginsSearchNoResult")}</p>
         {/* The scope is spelled out only here: someone who searched for an
             author and got nothing needs to know what was searched. */}
-        <p className="px-2 pb-1 text-[10px] leading-4 text-text-muted">{t(lang, "pluginsSearchScope")}</p>
+        <p className="px-2 pb-1 text-xs leading-4 text-text-muted">{t(lang, "pluginsSearchScope")}</p>
         <button
           type="button"
           onClick={() => setQuery("")}
-          className="px-2 text-[11px] leading-4 text-accent-text transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out)] hover:underline"
+          className="px-2 text-xs leading-4 text-accent-text transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out)] hover:underline"
         >
           {t(lang, "pluginsSearchClear")}
         </button>
@@ -289,10 +289,10 @@ const PluginSidebar: React.FC = () => {
   return (
     <aside className="flex h-full w-full flex-col">
       <div className="flex h-9 flex-shrink-0 items-center gap-2 border-b border-border px-3">
-        <h2 className="min-w-0 truncate text-[11px] font-semibold uppercase tracking-[0.08em] text-text-muted">
+        <h2 className="min-w-0 truncate text-xs font-semibold uppercase tracking-[0.08em] text-text-muted">
           {t(lang, "pluginsTitle")}
         </h2>
-        <span className="ml-auto flex-shrink-0 text-[11px] tabular-nums text-text-muted">
+        <span className="ml-auto flex-shrink-0 text-xs tabular-nums text-text-muted">
           {installed.length}
         </span>
       </div>
@@ -328,7 +328,7 @@ const PluginSidebar: React.FC = () => {
       <div className="plugin-list min-h-0 flex-1 overflow-y-auto px-1.5 pb-2">
         <h3
           id="plugin-installed-heading"
-          className="px-2 pb-1 pt-2.5 text-[11px] font-semibold leading-4 text-text-muted"
+          className="px-2 pb-1 pt-2.5 text-xs font-semibold leading-4 text-text-muted"
         >
           {t(lang, "pluginsInstalledSection")}
         </h3>
@@ -339,23 +339,23 @@ const PluginSidebar: React.FC = () => {
           <div className="px-2 py-1.5">
             <LoadingText
               label={t(lang, "pluginsInstalledLoading")}
-              className="text-[11px] text-text-muted"
+              className="text-xs text-text-muted"
             />
           </div>
         ) : installed.length === 0 ? (
           <div className="px-2 py-1.5">
-            <p className="text-[11px] leading-4 text-text-muted">{t(lang, "pluginsEmptyInstalled")}</p>
+            <p className="text-xs leading-4 text-text-muted">{t(lang, "pluginsEmptyInstalled")}</p>
             <button
               type="button"
               onClick={() => void beginInstallFromFile()}
               disabled={busy}
-              className="mt-1 text-[11px] leading-4 text-accent-text transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out)] hover:underline disabled:cursor-not-allowed disabled:opacity-50 disabled:no-underline"
+              className="mt-1 text-xs leading-4 text-accent-text transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out)] hover:underline disabled:cursor-not-allowed disabled:opacity-50 disabled:no-underline"
             >
               {t(lang, "pluginsInstallFromFile")}
             </button>
           </div>
         ) : installedRows.length === 0 ? (
-          <p className="px-2 py-1.5 text-[11px] leading-4 text-text-muted">
+          <p className="px-2 py-1.5 text-xs leading-4 text-text-muted">
             {t(lang, "pluginsListHiddenBySearch")}
           </p>
         ) : (
@@ -379,7 +379,7 @@ const PluginSidebar: React.FC = () => {
         <div className="flex items-center px-2 pb-1 pt-4">
           <h3
             id="plugin-available-heading"
-            className="text-[11px] font-semibold leading-4 text-text-muted"
+            className="text-xs font-semibold leading-4 text-text-muted"
           >
             {t(lang, "pluginsAvailableSection")}
           </h3>
@@ -387,7 +387,7 @@ const PluginSidebar: React.FC = () => {
             // `leading-4` keeps this 10px caveat on the group heading's own
             // 16px line box; without it the default 1.5 gives 15px and the two
             // baselines drift apart.
-            <span className="ml-auto min-w-0 truncate pl-2 text-right text-[10px] font-normal normal-case leading-4 tracking-normal text-text-muted">
+            <span className="ml-auto min-w-0 truncate pl-2 text-right text-xs font-normal normal-case leading-4 tracking-normal text-text-muted">
               {t(lang, "pluginsOfflineHint")}
             </span>
           )}
@@ -424,7 +424,7 @@ const PluginSidebar: React.FC = () => {
           onClick={() => void beginInstallFromFile()}
           disabled={busy}
           title={t(lang, "pluginsInstallFromFile")}
-          className="flex h-6 flex-shrink-0 items-center gap-1 rounded-md px-1.5 text-[11px] text-text-secondary transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out)] hover:bg-bg-hover hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-50"
+          className="flex h-6 flex-shrink-0 items-center gap-1 rounded-md px-1.5 text-xs text-text-secondary transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out)] hover:bg-bg-hover hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-50"
         >
           <FilePlus2 size={12} aria-hidden="true" />
           {t(lang, "pluginsInstallFromFile")}
@@ -456,7 +456,7 @@ const PluginSidebar: React.FC = () => {
         </button>
         <span
           title={statusTitle}
-          className="ml-auto flex items-center gap-1 text-[10px] text-text-muted"
+          className="ml-auto flex items-center gap-1 text-xs text-text-muted"
         >
           <span
             aria-hidden="true"

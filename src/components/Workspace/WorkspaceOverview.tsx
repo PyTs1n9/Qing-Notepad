@@ -122,11 +122,11 @@ export default function WorkspaceOverview({
         <header className="flex items-start gap-3">
           <div className="min-w-0 flex-1">
             <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-              <h1 className="brand-face min-w-0 truncate text-[19px] leading-tight text-text-primary">
+              <h1 className="brand-face min-w-0 truncate text-heading leading-tight text-text-primary">
                 {workspace?.name ?? t(lang, "workspaceTitle")}
               </h1>
               {role && (
-                <span className="flex-shrink-0 rounded-full border border-accent/15 bg-accent-light px-2 py-0.5 text-[11px] font-semibold text-accent-text">
+                <span className="flex-shrink-0 rounded-full border border-accent/15 bg-accent-light px-2 py-0.5 text-2xs font-semibold text-accent-text">
                   {roleLabel(lang, role)}
                 </span>
               )}
@@ -261,11 +261,11 @@ export default function WorkspaceOverview({
                             className="flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left transition-colors hover:bg-bg-primary/60"
                           >
                             <span aria-hidden="true" className={`h-1.5 w-1.5 flex-shrink-0 rounded-full ${tone}`} />
-                            <span className="min-w-0 flex-1 truncate text-[13px] text-text-primary">
+                            <span className="min-w-0 flex-1 truncate text-compact text-text-primary">
                               {document.title}
                             </span>
                             <span
-                              className="flex-shrink-0 text-[11px] tabular-nums text-text-muted"
+                              className="flex-shrink-0 text-xs tabular-nums text-text-muted"
                               title={t(lang, "overviewUpdatedAt")}
                             >
                               {formatDate(document.updatedAt)}
@@ -283,7 +283,7 @@ export default function WorkspaceOverview({
                   <h2 className="text-xs font-semibold uppercase tracking-[0.12em] text-text-muted">
                     {t(lang, "overviewMembers")}
                   </h2>
-                  <span className="text-[11px] font-semibold tabular-nums text-text-muted">
+                  <span className="text-xs font-semibold tabular-nums text-text-muted">
                     {members.length}
                   </span>
                 </div>
@@ -294,11 +294,11 @@ export default function WorkspaceOverview({
                         key={member.userId}
                         name={member.displayName}
                         avatarUrl={member.avatarUrl}
-                        className="h-7 w-7 border-2 border-bg-secondary bg-accent-light text-[11px] font-semibold text-accent-text"
+                        className="h-7 w-7 border-2 border-bg-secondary bg-accent-light text-xs font-semibold text-accent-text"
                       />
                     ))}
                     {members.length > visibleMembers.length && (
-                      <span className="flex h-7 min-w-7 items-center justify-center rounded-full border-2 border-bg-secondary bg-bg-active px-1 text-[11px] font-semibold tabular-nums text-text-secondary">
+                      <span className="flex h-7 min-w-7 items-center justify-center rounded-full border-2 border-bg-secondary bg-bg-active px-1 text-2xs font-semibold tabular-nums text-text-secondary">
                         +{members.length - visibleMembers.length}
                       </span>
                     )}
@@ -307,7 +307,7 @@ export default function WorkspaceOverview({
                     )}
                   </div>
                   {role && (
-                    <span className="ml-auto flex-shrink-0 rounded-full border border-border px-2 py-0.5 text-[11px] font-semibold text-text-secondary">
+                    <span className="ml-auto flex-shrink-0 rounded-full border border-border px-2 py-0.5 text-2xs font-semibold text-text-secondary">
                       {roleLabel(lang, role)}
                     </span>
                   )}
@@ -322,7 +322,7 @@ export default function WorkspaceOverview({
                     {t(lang, "overviewOwnerTools")}
                   </h2>
                   {counts.draft > 0 && (
-                    <span className="flex items-center gap-1.5 text-[11px] font-medium text-text-secondary">
+                    <span className="flex items-center gap-1.5 text-xs font-medium text-text-secondary">
                       <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-warning" />
                       <span className="tabular-nums">{counts.draft}</span>
                       {t(lang, "overviewPendingPublish")}

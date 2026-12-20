@@ -140,7 +140,7 @@ export default function ModalShell({
               {title}
             </h2>
             {description && (
-              <p id={descriptionId} className="mt-0.5 truncate text-[11px] leading-4 text-text-muted">
+              <p id={descriptionId} className="mt-0.5 truncate text-xs leading-4 text-text-muted">
                 {description}
               </p>
             )}
