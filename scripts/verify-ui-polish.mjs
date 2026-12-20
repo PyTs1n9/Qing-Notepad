@@ -226,9 +226,19 @@ check("P2-2", "EmptyState 组件与四个接入点", () => {
   }
   const users = all.filter((s) => s.file !== file && /<EmptyState/.test(s.text)).map((s) => s.file);
   if (users.length < 3) throw new Error(`只有 ${users.length} 个接入点，需要笔记树 / Todo / 回收站`);
+  // i18n split per domain (P2-2): the tables live under `src/utils/i18n/parts/`
+  // and each key must appear there twice (zh + en); the derived type covers the rest.
+  const i18nParts = fs
+    .readdirSync(path.join(root, "src/utils/i18n/parts"))
+    .filter((name) => name.endsWith(".ts"))
+    .map((name) => `src/utils/i18n/parts/${name}`);
   for (const key of ["searchNoResults", "searchNoResultsHint"]) {
-    if ((read("src/utils/i18n.ts").match(new RegExp(`${key}:`, "g")) ?? []).length < 3) {
-      throw new Error(`${key} 没有补齐中英 key`);
+    const occurrences = i18nParts.reduce(
+      (total, rel) => total + (read(rel).match(new RegExp(`^  ${key}:`, `gm`)) ?? []).length,
+      0,
+    );
+    if (occurrences < 2) {
+      throw new Error(`${key} 没有补齐中英 key（parts 中仅 ${occurrences} 处）`);
     }
   }
   return users.join(", ");
