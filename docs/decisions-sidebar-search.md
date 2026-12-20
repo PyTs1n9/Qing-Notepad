@@ -61,11 +61,22 @@
 - 结论：标题命中 → 命中数降序 → `updatedAt` 降序（`Date.parse` 失败按 0）→ `id` 升序。
 - 理由：先给出「标题上就写着这个词」的笔记，再用命中密度与新鲜度排序；最后用 id 兜底保证结果稳定可测。
 
+### 10. 2026-12-20 更新（性能审查 P1-4）— 预读预算与有界缓存
+
+- 结论：
+  - **标题先行**：先用 `searchTitles`（不读正文）判断标题命中是否已 ≥ `NOTE_SEARCH_LIMIT`（10）。已填满一页 → 只补读将要展示的那 ≤10 篇标题命中的正文（用于片段），其余不读；不足一页 → 先读「标题命中但缺正文」的笔记，再按 `updatedAt` 降序、`id` 升序补读其余，**凑满一页即停**。
+  - **单轮硬上限**：`MAX_BODY_READS` 800 → 200；新增 `MAX_PASS_BODY_CHARS = 6,000,000` 字符（单轮累计正文上限）与 `BODY_READ_BATCH = 6`（批次 = 并发）。
+  - **有界缓存**：`bodyCache` 改为 `NoteBodyCache`（LRU）：`MAX_CACHED_BODIES = 256`、`MAX_CACHED_BODY_CHARS = 8,000,000` 字符（≈16 MB UTF-16），写入即按 `MAX_BODY_CHARS` 截断。每次检索前 `pruneNoteBodyCache`：已删除笔记的条目、以及 store 已有正文（`content !== ""`，`buildSearchIndex` 会优先用 store 副本）的条目一律清除，避免陈旧正文与无效占用。
+  - **不变式**：单轮读取一定装得进缓存（`200 ≤ 256`；`6,000,000 + 6 × 200,000 = 7,200,000 ≤ 8,000,000`），因此单轮内不会淘汰自己刚读的正文，先命中的结果不会在后续批次里消失。
+- 理由：原实现一次预读最多 800 篇、缓存只增不减（理论上限 800 × 200k 字符），且无论标题命中是否已够都照读；现在首次搜索的 IO 与内存都有确定上界。
+- 代价：库大于单轮预算（200 篇未读正文 或 6M 字符）时，`totalMatched` 只统计已扫描范围（是下界），预算之外的「仅正文命中」不再保证出现——与结论 3 的已知上限一致，只是数字变小、并由标题命中数决定是否继续读。
+
 ## 实现位置
 
 | 文件 | 角色 |
 | --- | --- |
-| `src/utils/noteSearch.ts`（新） | 纯函数：`buildSearchIndex` / `searchIndex` / `searchNotes` / `countOccurrences` / `cleanSnippetText` + 常量。只 `import type { Note }` |
+| `src/utils/noteSearch.ts`（新） | 纯函数：`buildSearchIndex` / `searchIndex` / `searchNotes` / `searchTitles` / `planBodyReads` / `countOccurrences` / `cleanSnippetText` + 常量。只 `import type { Note }` |
+| `src/utils/noteBodyCache.ts` | 有界 LRU 正文缓存 `NoteBodyCache` 与 `pruneNoteBodyCache`（P1-4） |
 | `src/components/Layout/SidebarSearchPanel.tsx`（新） | 输入行 + 结果区 + 高亮 + 正文补读 |
 | `src/components/Layout/Sidebar.tsx` | 标题行最左搜索键、折叠 rail 搜索键、面板挂载、`openNoteFromSearch` |
 | `src/utils/i18n.ts` | 6 个新 key（中英双表 + 类型），尾部追加 |

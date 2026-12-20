@@ -12,13 +12,17 @@ import type { LangType } from "@/stores/settingsStore";
 import { t, tWithParams } from "@/utils/i18n";
 import { loadNoteContent } from "@/utils/storage";
 import {
-  MAX_BODY_READS,
+  BODY_READ_BATCH,
+  MAX_BODY_CHARS,
   MAX_COUNT,
+  MAX_PASS_BODY_CHARS,
   NOTE_SEARCH_LIMIT,
   buildSearchIndex,
+  planBodyReads,
   searchIndex,
   type NoteSearchRange,
 } from "@/utils/noteSearch";
+import { NoteBodyCache, pruneNoteBodyCache } from "@/utils/noteBodyCache";
 
 interface SidebarSearchPanelProps {
   lang: LangType;
@@ -36,11 +40,11 @@ interface SidebarSearchPanelProps {
  * cache would only ever match titles — and it would do so silently. Living
  * outside the store keeps it out of persistence and out of the Zustand
  * subscribers; the panel bumps a local version counter when a batch lands.
+ *
+ * Bounded (LRU, entry + char caps) and pruned against the note list on every
+ * pass, so its memory is a hard ceiling rather than a function of library size.
  */
-const bodyCache = new Map<string, string>();
-
-/** Six at a time: enough to feel instant, small enough not to stall the UI. */
-const BODY_READ_CONCURRENCY = 6;
+const bodyCache = new NoteBodyCache();
 
 /** Same class string as `Sidebar`'s `headerActionButton` (24px target). */
 const iconButton =
@@ -103,37 +107,54 @@ const SidebarSearchPanel = ({
       setSettledQuery(null);
       return;
     }
-    const missing = notes
-      .filter((note) => note.content === "" && !bodyCache.has(note.id))
-      .slice(0, MAX_BODY_READS)
-      .map((note) => note.id);
-    if (missing.length === 0) {
+    // Drop bodies of notes that are gone, or that the store now carries inline.
+    pruneNoteBodyCache(bodyCache, notes);
+    const plan = planBodyReads(notes, deferred, (noteId) => bodyCache.has(noteId));
+    if (plan.ids.length === 0) {
       setPendingReads(0);
       setSettledQuery(deferred);
       return;
     }
 
+    const targets = plan.ids;
     let cancelled = false;
-    let remaining = missing.length;
-    setPendingReads(remaining);
+    let cursor = 0;
+    let passChars = 0;
+    setPendingReads(targets.length);
 
     void (async () => {
-      for (let i = 0; i < missing.length; i += BODY_READ_CONCURRENCY) {
-        const batch = missing.slice(i, i + BODY_READ_CONCURRENCY);
-        await Promise.all(
-          batch.map(async (id) => {
+      while (cursor < targets.length) {
+        // Hard ceiling per pass: a pass stays within the cache budget, so it
+        // never evicts a body it is still ranking with.
+        if (passChars >= MAX_PASS_BODY_CHARS) break;
+        const batch = targets.slice(cursor, cursor + BODY_READ_BATCH);
+        cursor += batch.length;
+        const bodies = await Promise.all(
+          batch.map(async (noteId) => {
             try {
-              bodyCache.set(id, (await loadNoteContent(id)) ?? "");
+              return (await loadNoteContent(noteId)) ?? "";
             } catch {
-              bodyCache.set(id, "");
+              return "";
             }
           }),
         );
+        bodies.forEach((body, index) => {
+          const stored = body.length > MAX_BODY_CHARS ? body.slice(0, MAX_BODY_CHARS) : body;
+          passChars += stored.length;
+          bodyCache.set(batch[index], stored);
+        });
         if (cancelled) return;
-        remaining -= batch.length;
-        setPendingReads(remaining);
+        setPendingReads(Math.max(0, targets.length - cursor));
         setBodyVersion((version) => version + 1);
+        // Stop as soon as the result page is full. A title-filled plan only
+        // fetches the rows it will render (for snippets), so it drains whole.
+        if (!plan.titleFilled) {
+          const current = searchIndex(buildSearchIndex(notes, bodyCache), deferred, NOTE_SEARCH_LIMIT);
+          if (current.hits.length >= NOTE_SEARCH_LIMIT) break;
+        }
       }
+      if (cancelled) return;
+      setPendingReads(0);
       setSettledQuery(deferred);
     })();
 

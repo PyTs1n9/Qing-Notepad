@@ -20,7 +20,18 @@ export const SNIPPET_WINDOW = 140;
 export const SNIPPET_LEAD = 32;
 export const MAX_BODY_CHARS = 200_000;
 export const MAX_COUNT = 999;
-export const MAX_BODY_READS = 800;
+/**
+ * Per-pass ceiling on notes whose body is fetched from disk. A pass stops much
+ * earlier ("the page is full"), this is only the worst-case backstop.
+ */
+export const MAX_BODY_READS = 200;
+/** Bodies fetched per batch; also the read concurrency. */
+export const BODY_READ_BATCH = 6;
+/**
+ * Hard ceiling on body characters one search pass may pull in (~12 MB UTF-16).
+ * Kept below the panel cache budget so a pass never evicts its own bodies.
+ */
+export const MAX_PASS_BODY_CHARS = 6_000_000;
 
 /** Half-open `[start, end)` slice of the text it is returned with. */
 export interface NoteSearchRange {
@@ -212,6 +223,11 @@ interface ProjectionCache {
 }
 const projectionCache = new WeakMap<Note, ProjectionCache>();
 
+/** Minimal body lookup `buildSearchIndex` needs: a `Map` or the panel's bounded cache. */
+export interface BodyLookup {
+  get(noteId: string): string | undefined;
+}
+
 /**
  * Build the searchable projection once per note-list/body-cache change.
  *
@@ -219,7 +235,7 @@ const projectionCache = new WeakMap<Note, ProjectionCache>();
  * for every note (the index file stores no body), so without it body search
  * would silently match nothing at all.
  */
-export function buildSearchIndex(notes: Note[], bodies?: Map<string, string>): NoteSearchDoc[] {
+export function buildSearchIndex(notes: Note[], bodies?: BodyLookup): NoteSearchDoc[] {
   return notes.map((note) => {
     const title = note.title ?? "";
     const inline = note.content ?? "";
@@ -299,4 +315,71 @@ export function searchNotes(
   limit: number = NOTE_SEARCH_LIMIT,
 ): NoteSearchResult {
   return searchIndex(buildSearchIndex(notes), query, limit);
+}
+
+/**
+ * Title-only pass with the same ranking as `searchIndex`, never touching a
+ * body. Lets the panel see whether the result page is already full of title
+ * hits before spending a single disk read.
+ */
+export function searchTitles(
+  notes: Note[],
+  query: string,
+  limit: number = NOTE_SEARCH_LIMIT,
+): NoteSearchResult {
+  if (!query.trim()) return { hits: [], totalMatched: 0 };
+  const docs: NoteSearchDoc[] = notes.map((note) => ({
+    note,
+    titleLower: (note.title ?? "").toLowerCase(),
+    bodyLower: null,
+    body: "",
+  }));
+  return searchIndex(docs, query, limit);
+}
+
+export interface BodyReadPlan {
+  /** Note ids to fetch, in fetch order; capped at `MAX_BODY_READS`. */
+  ids: string[];
+  /**
+   * True when title hits alone already fill the result page. The plan then
+   * only fetches the displayed rows (for snippets) and must not stop early;
+   * the caller also scans no further bodies for that query.
+   */
+  titleFilled: boolean;
+}
+
+/**
+ * Decide which bodies a search still has to read from disk.
+ *
+ * Bodies the store already carries (`note.content !== ""`) and ids `isCached`
+ * knows are left out. Order: title hits first, so the rows that render at the
+ * top get their snippets; then fresher notes (`updatedAt` desc, id asc), so an
+ * early stop on "enough hits" stopped on the most likely-relevant bodies.
+ */
+export function planBodyReads(
+  notes: Note[],
+  query: string,
+  isCached: (noteId: string) => boolean,
+  limit: number = NOTE_SEARCH_LIMIT,
+): BodyReadPlan {
+  if (!query.trim()) return { ids: [], titleFilled: false };
+  const missing = notes.filter((note) => (note.content ?? "") === "" && !isCached(note.id));
+  const titles = searchTitles(notes, query, limit);
+  if (titles.totalMatched >= limit) {
+    const byId = new Map(missing.map((note) => [note.id, note] as const));
+    const ids = titles.hits
+      .map((hit) => byId.get(hit.noteId)?.id)
+      .filter((id): id is string => id !== undefined);
+    return { ids, titleFilled: true };
+  }
+  const titleIds = new Set(titles.hits.map((hit) => hit.noteId));
+  const ordered = [...missing].sort((a, b) => {
+    const aTitle = titleIds.has(a.id) ? 0 : 1;
+    const bTitle = titleIds.has(b.id) ? 0 : 1;
+    if (aTitle !== bTitle) return aTitle - bTitle;
+    const byUpdated = updatedAtMs(b) - updatedAtMs(a);
+    if (byUpdated !== 0) return byUpdated;
+    return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+  });
+  return { ids: ordered.slice(0, MAX_BODY_READS).map((note) => note.id), titleFilled: false };
 }

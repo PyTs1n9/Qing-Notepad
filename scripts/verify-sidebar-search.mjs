@@ -58,11 +58,22 @@ await esbuild.build({
   countOccurrences,
   searchIndex,
   searchNotes,
+  searchTitles,
+  planBodyReads,
   MAX_BODY_CHARS,
   MAX_COUNT,
   SNIPPET_WINDOW,
   NOTE_SEARCH_LIMIT,
-} from "./src/utils/noteSearch.ts";`,
+  MAX_BODY_READS,
+  BODY_READ_BATCH,
+  MAX_PASS_BODY_CHARS,
+} from "./src/utils/noteSearch.ts";
+export {
+  NoteBodyCache,
+  pruneNoteBodyCache,
+  MAX_CACHED_BODIES,
+  MAX_CACHED_BODY_CHARS,
+} from "./src/utils/noteBodyCache.ts";`,
     resolveDir: root,
     loader: "ts",
     sourcefile: "noteSearch-entry.ts",
@@ -82,10 +93,19 @@ const {
   countOccurrences,
   searchIndex,
   searchNotes,
+  searchTitles,
+  planBodyReads,
   MAX_BODY_CHARS,
   MAX_COUNT,
   SNIPPET_WINDOW,
   NOTE_SEARCH_LIMIT,
+  MAX_BODY_READS,
+  BODY_READ_BATCH,
+  MAX_PASS_BODY_CHARS,
+  NoteBodyCache,
+  pruneNoteBodyCache,
+  MAX_CACHED_BODIES,
+  MAX_CACHED_BODY_CHARS,
 } = await import(pathToFileURL(outfile).href);
 
 // ---------------------------------------------------------------- fixtures
@@ -319,6 +339,129 @@ const manyDefault = searchNotes(manyCjk, "笔记");
 check(`默认上限 NOTE_SEARCH_LIMIT(${NOTE_SEARCH_LIMIT})`, manyDefault.hits.length === NOTE_SEARCH_LIMIT, show(manyDefault.hits.length));
 check("limit=5 → hits.length===5", searchNotes(manyCjk, "笔记", 5).hits.length === 5, show(searchNotes(manyCjk, "笔记", 5).hits.length));
 check("totalMatched===30", manyDefault.totalMatched === 30, show(manyDefault.totalMatched));
+
+// --------------------------------------------- 预算上界：标题先行、够数即止
+section("searchTitles：只看标题、排序一致");
+const titleOnlyFixture = [
+  note("t-hit", "alpha in title", "body has nothing"),
+  note("t-body", "other", "alpha in body only"),
+  note("t-newer", "alpha newer", "", "2026-02-01T00:00:00.000Z"),
+];
+const titles = searchTitles(titleOnlyFixture, "alpha");
+check("标题命中 2 篇、正文命中不计入", titles.totalMatched === 2, show(titles.totalMatched));
+check(
+  "按标题命中数 → 新鲜度排序（t-newer, t-hit）",
+  ids(titles).join(",") === "t-newer,t-hit",
+  show(ids(titles)),
+);
+check("标题命中不产生 snippet", titles.hits.every((hit) => hit.snippet === null), show(titles.hits));
+check("空查询零命中", searchTitles(titleOnlyFixture, "   ").totalMatched === 0);
+
+section("planBodyReads：标题已填满一页 → 只读展示行的正文");
+const manyTitled = Array.from({ length: 14 }, (_, index) =>
+  note(`f${String(index).padStart(2, "0")}`, `alpha ${index}`, "", `2026-01-${String(index + 1).padStart(2, "0")}T00:00:00.000Z`),
+);
+const filledPlan = planBodyReads(manyTitled, "alpha", () => false);
+check("titleFilled=true", filledPlan.titleFilled === true, show(filledPlan.titleFilled));
+check(
+  `只取前 ${NOTE_SEARCH_LIMIT} 篇（按排序）`,
+  filledPlan.ids.length === NOTE_SEARCH_LIMIT && filledPlan.ids[0] === "f13" && filledPlan.ids.at(-1) === "f04",
+  show(filledPlan.ids),
+);
+const filledCached = planBodyReads(manyTitled, "alpha", (id) => id === "f13");
+check("已缓存的标题行不再补读", filledCached.ids.length === NOTE_SEARCH_LIMIT - 1 && !filledCached.ids.includes("f13"), show(filledCached.ids));
+const filledInline = manyTitled.map((item, index) => (index === 13 ? { ...item, content: "inline alpha" } : item));
+const filledInlinePlan = planBodyReads(filledInline, "alpha", () => false);
+check("store 已有正文的笔记不补读", !filledInlinePlan.ids.includes("f13"), show(filledInlinePlan.ids));
+
+section("planBodyReads：标题不足一页 → 标题命中优先、其余按新鲜度");
+const mixedFixture = [
+  note("m-old", "plain old", "", "2026-01-01T00:00:00.000Z"),
+  note("m-title", "alpha title", "", "2025-06-01T00:00:00.000Z"),
+  note("m-new", "plain new", "", "2026-03-01T00:00:00.000Z"),
+  note("m-inline", "plain inline", "alpha body", "2026-04-01T00:00:00.000Z"),
+  note("m-cached", "plain cached", "", "2026-05-01T00:00:00.000Z"),
+];
+const mixedPlan = planBodyReads(mixedFixture, "alpha", (id) => id === "m-cached");
+check("titleFilled=false", mixedPlan.titleFilled === false, show(mixedPlan.titleFilled));
+check(
+  "顺序：标题命中 → 新→旧；跳过 store 正文与已缓存",
+  mixedPlan.ids.join(",") === "m-title,m-new,m-old",
+  show(mixedPlan.ids),
+);
+check("空查询不计划任何读取", planBodyReads(mixedFixture, "  ", () => false).ids.length === 0);
+
+section("planBodyReads：单轮读取硬上限 MAX_BODY_READS");
+const hugeLibrary = Array.from({ length: MAX_BODY_READS + 50 }, (_, index) =>
+  note(`h${String(index).padStart(3, "0")}`, `note ${index}`, "", "2026-01-01T00:00:00.000Z"),
+);
+const hugePlan = planBodyReads(hugeLibrary, "alpha", () => false);
+check(`ids 截断到 ${MAX_BODY_READS}`, hugePlan.ids.length === MAX_BODY_READS, show(hugePlan.ids.length));
+
+section("NoteBodyCache：LRU 条目与字符双上限");
+const lru = new NoteBodyCache();
+for (let index = 0; index < MAX_CACHED_BODIES + 3; index += 1) lru.set(`n${index}`, `b${index}`);
+check(`条目数封顶 ${MAX_CACHED_BODIES}`, lru.size === MAX_CACHED_BODIES, show(lru.size));
+check("最旧 3 条被淘汰", !lru.has("n0") && !lru.has("n1") && !lru.has("n2") && lru.has("n3"), show([lru.has("n0"), lru.has("n3")]));
+lru.get("n3");
+lru.set("fresh", "x");
+check("get 刷新最近使用：n3 保留、n4 被淘汰", lru.has("n3") && !lru.has("n4"), show([lru.has("n3"), lru.has("n4")]));
+
+const charBounded = new NoteBodyCache();
+const bigBody = "x".repeat(MAX_BODY_CHARS);
+const bigEntries = MAX_CACHED_BODY_CHARS / MAX_BODY_CHARS;
+for (let index = 0; index < bigEntries; index += 1) charBounded.set(`big${index}`, bigBody);
+check(
+  `满字符预算保留 ${bigEntries} 条`,
+  charBounded.size === bigEntries && charBounded.charCount === MAX_CACHED_BODY_CHARS,
+  show([charBounded.size, charBounded.charCount]),
+);
+charBounded.set("small", "abc");
+check(
+  "超出字符预算时淘汰最旧条目",
+  !charBounded.has("big0") && charBounded.has("small") && charBounded.charCount === MAX_CACHED_BODY_CHARS - MAX_BODY_CHARS + 3,
+  show([charBounded.has("big0"), charBounded.size, charBounded.charCount]),
+);
+charBounded.delete("small");
+check(
+  "delete 回收字符计数",
+  !charBounded.has("small") && charBounded.charCount === MAX_CACHED_BODY_CHARS - MAX_BODY_CHARS,
+  show([charBounded.has("small"), charBounded.charCount]),
+);
+
+const capped = new NoteBodyCache();
+capped.set("long", "y".repeat(MAX_BODY_CHARS + 500));
+check("正文写入即按 MAX_BODY_CHARS 截断", capped.get("long").length === MAX_BODY_CHARS, show(capped.get("long").length));
+const overwritten = new NoteBodyCache();
+overwritten.set("same", "12345");
+overwritten.set("same", "1");
+check("同键覆盖不重复计数", overwritten.charCount === 1 && overwritten.size === 1, show([overwritten.size, overwritten.charCount]));
+check("空正文可缓存且 get 不误判未命中", overwritten.set("empty", "") === undefined && overwritten.has("empty") && overwritten.get("empty") === "", show(overwritten.has("empty")));
+
+section("pruneNoteBodyCache：笔记删除 / 正文已入 store 即失效");
+const pruneCache = new NoteBodyCache();
+pruneCache.set("keep", "body");
+pruneCache.set("gone", "body");
+pruneCache.set("inline", "stale body");
+pruneNoteBodyCache(pruneCache, [
+  note("keep", "keep", ""),
+  note("inline", "inline", "fresh body from store"),
+]);
+check("已删除笔记的缓存被清除", !pruneCache.has("gone"), show([...pruneCache.keys()]));
+check("store 已有正文的缓存被清除（避免陈旧正文）", !pruneCache.has("inline"), show([...pruneCache.keys()]));
+check("仍为冷启动的笔记保留缓存", pruneCache.has("keep"), show([...pruneCache.keys()]));
+
+section("预算不变式：单轮读取装得进缓存，不会自我淘汰");
+check(
+  `MAX_BODY_READS(${MAX_BODY_READS}) ≤ MAX_CACHED_BODIES(${MAX_CACHED_BODIES})`,
+  MAX_BODY_READS <= MAX_CACHED_BODIES,
+  show([MAX_BODY_READS, MAX_CACHED_BODIES]),
+);
+check(
+  `MAX_PASS_BODY_CHARS + BODY_READ_BATCH × MAX_BODY_CHARS (${MAX_PASS_BODY_CHARS + BODY_READ_BATCH * MAX_BODY_CHARS}) ≤ MAX_CACHED_BODY_CHARS (${MAX_CACHED_BODY_CHARS})`,
+  MAX_PASS_BODY_CHARS + BODY_READ_BATCH * MAX_BODY_CHARS <= MAX_CACHED_BODY_CHARS,
+  show([MAX_PASS_BODY_CHARS, BODY_READ_BATCH, MAX_BODY_CHARS, MAX_CACHED_BODY_CHARS]),
+);
 
 // ---------------------------------------------------------------------- 汇总
 console.log(`\n${checks} checks, ${failures} failures`);
