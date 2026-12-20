@@ -57,12 +57,11 @@ async function resolveCurrentNote(noteId: string): Promise<NoteSnapshot | null> 
   return { title: note.title, content };
 }
 
-/** Shared landing point: store + disk + window notifications. */
+/** Shared landing point: store metadata + disk body + window notifications. */
 async function writeNoteState(noteId: string, state: NoteSnapshot): Promise<void> {
-  useNoteStore.getState().updateNote(noteId, {
-    title: state.title,
-    content: state.content,
-  });
+  // Bodies are not stored in the note store: the body goes to disk and the
+  // metadata update below touches `updatedAt`, the stamp caches compare against.
+  useNoteStore.getState().updateNote(noteId, { title: state.title });
   await saveNoteContent(noteId, state.content);
   // Open sticky/tile windows follow the note; the main editor reloads its
   // buffer through the external-save event instead of being overwritten

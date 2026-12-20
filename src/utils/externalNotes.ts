@@ -93,7 +93,7 @@ async function adoptLegacyCopy(noteId: string, info: ExternalNoteInfo): Promise<
     store.addNote({
       id: copyId,
       title: `${existing.title || info.title}${suffix}`,
-      content: legacy,
+      content: "",
       tags: [],
       categoryId: existing.categoryId ?? null,
       pinned: false,
@@ -106,7 +106,8 @@ async function adoptLegacyCopy(noteId: string, info: ExternalNoteInfo): Promise<
     useNoteStore.setState({ activeNoteId: noteId });
   }
 
-  store.updateNote(noteId, { sourcePath: info.path, content: info.content });
+  // The body is written to the mirror below; the store keeps metadata only.
+  store.updateNote(noteId, { sourcePath: info.path });
   registerLinkedNoteSource(noteId, info.path, { mirror: true });
   await writeNoteMirror(noteId, info.content);
 
@@ -172,7 +173,7 @@ export async function addToNotebook(note: ExternalNoteInfo): Promise<ExternalImp
   store.addNote({
     id: note.id,
     title: note.title,
-    content: note.content,
+    content: "",
     tags: [],
     // Explicit null, not `undefined`: `addNote` would otherwise inherit the
     // folder the user happens to have selected.

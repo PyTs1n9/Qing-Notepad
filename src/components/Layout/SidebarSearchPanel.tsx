@@ -37,21 +37,21 @@ interface SidebarSearchPanelProps {
 /**
  * Bodies fetched on demand, keyed by note id, module-level on purpose.
  *
- * `noteStore.notes[].content` is empty for every note until that note has been
- * opened (`notes/index.json` carries no body), so searching text without this
- * cache would only ever match titles — and it would do so silently. Living
- * outside the store keeps it out of persistence and out of the Zustand
- * subscribers; the panel bumps a local version counter when a batch lands.
- *
- * Bounded (LRU, entry + char caps) and pruned against the note list on every
- * pass, so its memory is a hard ceiling rather than a function of library size.
+ * `noteStore.notes` is metadata only (no bodies), so searching text without
+ * this cache plus the open editor's live buffer would only ever match titles —
+ * and it would do so silently. Living outside the store keeps it non-reactive
+ * and out of persistence; the panel bumps a local version counter when a batch
+ * lands. Bounded (LRU, entry + char caps) and pruned against the note list and
+ * each note's `updatedAt` stamp on every pass, so its memory is a hard ceiling
+ * rather than a function of library size, and an edited note is never served
+ * from a stale cached body.
  */
 const bodyCache = new NoteBodyCache();
 
 /**
- * Live editor buffer of the open note. The store's `content` snapshot is only
- * as fresh as the last load/save, so searching reads the mounted editor for
- * that note; every other note (and "no editor mounted") resolves to undefined.
+ * Live editor buffer of the open note: the single body the store does not, and
+ * cannot, hold. Every other note (and "no editor mounted") resolves to
+ * undefined so the prefetch cache / disk read answers instead.
  */
 const liveBodies: BodyLookup = {
   get: (noteId) => getActiveEditorContent(noteId) ?? undefined,
@@ -118,15 +118,24 @@ const SidebarSearchPanel = ({
       setSettledQuery(null);
       return;
     }
-    // Drop bodies of notes that are gone, or that the store now carries inline.
-    pruneNoteBodyCache(bodyCache, notes);
-    const plan = planBodyReads(notes, deferred, (noteId) => bodyCache.has(noteId));
+    // Drop bodies of notes that are gone, or whose `updatedAt` moved on since
+    // the body was read (the disk copy changed underneath the cache).
+    const dropped = pruneNoteBodyCache(bodyCache, notes);
+    if (dropped > 0) setBodyVersion((version) => version + 1);
+    const plan = planBodyReads(
+      notes,
+      deferred,
+      (noteId) => bodyCache.has(noteId) || liveBodies.get(noteId) !== undefined,
+    );
     if (plan.ids.length === 0) {
       setPendingReads(0);
       setSettledQuery(deferred);
       return;
     }
 
+    // Stamp captured with each read: a later save bumps `updatedAt` and drops
+    // this entry on the next pass.
+    const stamps = new Map(notes.map((note) => [note.id, note.updatedAt] as const));
     const targets = plan.ids;
     let cancelled = false;
     let cursor = 0;
@@ -150,9 +159,10 @@ const SidebarSearchPanel = ({
           }),
         );
         bodies.forEach((body, index) => {
+          const noteId = batch[index];
           const stored = body.length > MAX_BODY_CHARS ? body.slice(0, MAX_BODY_CHARS) : body;
           passChars += stored.length;
-          bodyCache.set(batch[index], stored);
+          bodyCache.set(noteId, stored, stamps.get(noteId));
         });
         if (cancelled) return;
         setPendingReads(Math.max(0, targets.length - cursor));

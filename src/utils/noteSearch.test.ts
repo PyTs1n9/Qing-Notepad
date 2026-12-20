@@ -302,15 +302,23 @@ describe("NoteBodyCache — 有界 LRU", () => {
     expect(overwritten.get("empty")).toBe("");
   });
 
-  it("pruneNoteBodyCache：删除的笔记与已入 store 正文的笔记缓存失效", () => {
+  it("pruneNoteBodyCache：删除的笔记与 updatedAt 戳变化的条目失效", () => {
     const cache = new NoteBodyCache();
-    cache.set("keep", "body");
-    cache.set("gone", "body");
-    cache.set("inline", "stale body");
-    pruneNoteBodyCache(cache, [note("keep", "keep", ""), note("inline", "inline", "fresh body from store")]);
+    cache.set("keep", "body", "2026-01-01T00:00:00.000Z");
+    cache.set("gone", "body", "2026-01-01T00:00:00.000Z");
+    cache.set("edited", "old body", "2026-01-01T00:00:00.000Z");
+    cache.set("untagged", "body");
+    const dropped = pruneNoteBodyCache(cache, [
+      note("keep", "keep", "", "2026-01-01T00:00:00.000Z"),
+      note("edited", "edited", "", "2026-02-02T00:00:00.000Z"),
+      note("untagged", "untagged", "", "2026-03-03T00:00:00.000Z"),
+    ]);
+    expect(dropped).toBe(2);
     expect(cache.has("gone")).toBe(false);
-    expect(cache.has("inline")).toBe(false);
+    expect(cache.has("edited")).toBe(false);
     expect(cache.has("keep")).toBe(true);
+    expect(cache.has("untagged")).toBe(true);
+    expect(cache.stampOf("keep")).toBe("2026-01-01T00:00:00.000Z");
   });
 
   it("单轮读取预算装得进缓存（不会在单轮内自我淘汰）", () => {

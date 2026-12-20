@@ -530,17 +530,19 @@ export async function dispatchPluginCall(
         const store = useNoteStore.getState();
         const note = store.notes.find((item) => item.id === id);
         if (!note) throw new PluginError("E_NOT_INSTALLED", `no note with id ${id}`);
-        const updates: Partial<Note> = {};
-        if (typeof patch.title === "string") updates.title = patch.title;
-        if (typeof patch.content === "string") updates.content = patch.content;
-        if (Object.keys(updates).length === 0) return null;
-        store.updateNote(id, updates);
-        if (typeof updates.content === "string") {
-          await saveNoteContent(id, updates.content);
+        const hasTitle = typeof patch.title === "string";
+        const content = typeof patch.content === "string" ? patch.content : null;
+        if (!hasTitle && content === null) return null;
+        // Bodies live on disk, never in the store: only metadata is patched
+        // here. Even a content-only write touches the note (`{}` bumps
+        // `updatedAt`), which is the stamp caches use to drop stale bodies.
+        store.updateNote(id, hasTitle ? { title: patch.title as string } : {});
+        if (content !== null) {
+          await saveNoteContent(id, content);
           // Same fan-out the AI note writer uses: sticky windows and the open
           // editor have to hear about a write they did not make themselves.
-          await emit("sticky:note-updated", { noteId: id, content: updates.content });
-          await emit(NOTE_EXTERNAL_SAVE_EVENT, { noteId: id, content: updates.content });
+          await emit("sticky:note-updated", { noteId: id, content });
+          await emit(NOTE_EXTERNAL_SAVE_EVENT, { noteId: id, content });
         }
         return null;
       }

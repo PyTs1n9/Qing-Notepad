@@ -231,14 +231,14 @@ export interface BodyLookup {
 /**
  * Build the searchable projection once per note-list/body-cache change.
  *
- * `bodies` is the panel's prefetch cache: on cold start `note.content` is empty
- * for every note (the index file stores no body), so without it body search
- * would silently match nothing at all.
+ * `bodies` is the panel's prefetch cache: notes in the store carry metadata
+ * only (`content` is always `""`), so without it body search would silently
+ * match nothing at all. A `note.content` value is still honoured for callers
+ * that pass full `Note` objects (pure helpers, tests).
  *
- * `liveBodies` is the open note's live editor buffer. The store's `content` is
- * only a snapshot from the last load/save once typing stops mirroring into the
- * store, so when a live source answers for a note it wins outright — including
- * an empty buffer, which must not fall back to a stale cached body.
+ * `liveBodies` is the open note's live editor buffer. When a live source
+ * answers for a note it wins outright — including an empty buffer, which must
+ * not fall back to a stale cached body.
  */
 export function buildSearchIndex(
   notes: Note[],
@@ -366,9 +366,10 @@ export interface BodyReadPlan {
 /**
  * Decide which bodies a search still has to read from disk.
  *
- * Bodies the store already carries (`note.content !== ""`) and ids `isCached`
- * knows are left out. Order: title hits first, so the rows that render at the
- * top get their snippets; then fresher notes (`updatedAt` desc, id asc), so an
+ * Notes that already carry inline text (`note.content !== ""`, full `Note`
+ * callers/tests only — store notes are metadata-only) and ids `isCached` knows
+ * are left out. Order: title hits first, so the rows that render at the top
+ * get their snippets; then fresher notes (`updatedAt` desc, id asc), so an
  * early stop on "enough hits" stopped on the most likely-relevant bodies.
  */
 export function planBodyReads(

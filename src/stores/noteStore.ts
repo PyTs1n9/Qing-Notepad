@@ -7,6 +7,18 @@ export type DropPosition = "before" | "after";
 const getNoteGroupKey = (note: Pick<Note, "categoryId" | "pinned">) =>
   JSON.stringify([note.categoryId ?? null, note.pinned ?? false]);
 
+/**
+ * Bodies do not live in the store. The open note's text is the editor buffer
+ * (`editorHandle.ts`) and every other note's body is read on demand from disk
+ * (`loadNoteContent`), so `notes` is metadata only. Stripping here — instead of
+ * trusting callers — makes that invariant hold for every write path; the
+ * `content` field on `Note` stays in the type for callers that pass full notes,
+ * and is always `""` inside the store.
+ */
+function withoutBody(note: Note): Note {
+  return note.content ? { ...note, content: "" } : note;
+}
+
 function normalizeNoteOrders(notes: Note[]): Note[] {
   const nextOrderByGroup = new Map<string, number>();
   const orderById = new Map<string, number>();
@@ -42,7 +54,7 @@ function getNextNoteOrder(
 }
 
 function normalizeNotes(notes: Note[]): Note[] {
-  return normalizeNoteOrders(notes.map((note, index) => ({
+  return normalizeNoteOrders(notes.map((note, index) => withoutBody({
     ...note,
     categoryId: note.categoryId === UNCATEGORIZED_CATEGORY_ID ? null : note.categoryId ?? null,
     pinned: note.pinned ?? false,
@@ -113,7 +125,7 @@ export const useNoteStore = create<NoteState>((set, get) => ({
             : state.activeCategoryId;
       const notes = [
         {
-          ...note,
+          ...withoutBody(note),
           categoryId: category,
           pinned: note.pinned ?? false,
           order: Math.min(0, ...state.notes.map((n) => n.order ?? 0)) - 1,
@@ -131,24 +143,29 @@ export const useNoteStore = create<NoteState>((set, get) => ({
       const current = state.notes.find((note) => note.id === id);
       if (!current) return state;
 
-      const hasCategoryUpdate = Object.prototype.hasOwnProperty.call(updates, "categoryId");
+      // `content` never enters the store: a content write from AI, a plugin or
+      // a detached window lands on disk and only bumps `updatedAt` here.
+      const metadata: Partial<Note> = { ...updates };
+      delete metadata.content;
+      const hasCategoryUpdate = Object.prototype.hasOwnProperty.call(metadata, "categoryId");
       const categoryId = hasCategoryUpdate
-        ? updates.categoryId === UNCATEGORIZED_CATEGORY_ID ? null : updates.categoryId ?? null
+        ? metadata.categoryId === UNCATEGORIZED_CATEGORY_ID ? null : metadata.categoryId ?? null
         : current.categoryId ?? null;
-      const pinned = typeof updates.pinned === "boolean"
-        ? updates.pinned
+      const pinned = typeof metadata.pinned === "boolean"
+        ? metadata.pinned
         : current.pinned ?? false;
       const groupChanged =
         categoryId !== (current.categoryId ?? null) || pinned !== (current.pinned ?? false);
-      const normalizedUpdates = hasCategoryUpdate ? { ...updates, categoryId } : updates;
+      const normalizedUpdates = hasCategoryUpdate ? { ...metadata, categoryId } : metadata;
       const order = groupChanged
         ? getNextNoteOrder(state.notes, categoryId, pinned, id)
-        : updates.order ?? current.order;
+        : metadata.order ?? current.order;
       const notes = state.notes.map((note) =>
         note.id === id
           ? {
               ...note,
               ...normalizedUpdates,
+              content: "",
               order,
               updatedAt: options?.touchUpdatedAt === false ? note.updatedAt : new Date().toISOString(),
             }
@@ -174,12 +191,12 @@ export const useNoteStore = create<NoteState>((set, get) => ({
       const categoryStillExists = note.categoryId
         ? state.categories.some((category) => category.id === note.categoryId)
         : true;
-      const restored: Note = {
+      const restored: Note = withoutBody({
         ...note,
         categoryId: categoryStillExists ? note.categoryId ?? null : null,
         pinned: note.pinned ?? false,
         order: typeof note.order === "number" ? note.order : getNextNoteOrder(state.notes, null, false),
-      };
+      });
       const notes = state.notes.some((existing) => existing.id === restored.id)
         ? state.notes.map((existing) => (existing.id === restored.id ? restored : existing))
         : [...state.notes, restored];
@@ -383,10 +400,11 @@ export const useNoteStore = create<NoteState>((set, get) => ({
   getFilteredNotes: () => {
     const { notes, searchQuery, filterTag, activeCategoryId } = get();
     return notes.filter((n) => {
+      // Metadata-only search: bodies are not in the store (the sidebar search
+      // panel owns body matching through its live buffer / prefetch cache).
       const matchesSearch =
         !searchQuery ||
-        n.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        n.content.toLowerCase().includes(searchQuery.toLowerCase());
+        n.title.toLowerCase().includes(searchQuery.toLowerCase());
       const matchesTag = !filterTag || n.tags.includes(filterTag);
       const matchesCategory =
         !activeCategoryId ||

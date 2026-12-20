@@ -195,12 +195,12 @@ const NoteEditor: React.FC<NoteEditorProps> = ({ onExportNote }) => {
     mdContentRef.current = mdContent;
   }, [mdContent]);
 
-  // A landed save is the one metadata event content edits produce: it clears the
-  // dirty dot and advances the store's projection (`content` snapshot +
-  // `updatedAt`) once per write instead of once per keystroke.
-  const recordSaved = useCallback((noteId: string, savedContent: string) => {
+  // A landed save is the one metadata event a content edit produces: it clears
+  // the dirty dot and bumps `updatedAt`, the stamp readers use to notice the
+  // body on disk changed. Bodies never enter the store.
+  const recordSaved = useCallback((noteId: string) => {
     markDirty(noteId, false);
-    updateNote(noteId, { content: savedContent }, { touchUpdatedAt: true });
+    updateNote(noteId, {}, { touchUpdatedAt: true });
   }, [markDirty, updateNote]);
 
   // Save function: persists current content to disk and notifies sticky windows
@@ -236,7 +236,7 @@ const NoteEditor: React.FC<NoteEditorProps> = ({ onExportNote }) => {
         );
         return;
       }
-      recordSaved(noteId, contentToSave);
+      recordSaved(noteId);
       // Notify open sticky windows to update
       emit("sticky:note-updated", { noteId, content: contentToSave });
       // The detached note window is a second editor for the same file: push the
@@ -298,7 +298,7 @@ const NoteEditor: React.FC<NoteEditorProps> = ({ onExportNote }) => {
         // Only clear the flag once the write landed, otherwise a failed save
         // would silently look saved in the tab strip.
         if (result.status === "ok") {
-          recordSaved(prevId, pendingContent);
+          recordSaved(prevId);
         } else {
           console.error("Failed to save the previous note:", prevId, result.message);
         }
@@ -346,11 +346,9 @@ const NoteEditor: React.FC<NoteEditorProps> = ({ onExportNote }) => {
         setSavedAt(Number.isNaN(storedUpdatedAt) ? null : storedUpdatedAt);
         const derivedTitle =
           loadedNote && !loadedNote.title.trim() ? deriveTitleFromContent(markdownContent) : "";
-        updateNote(
-          currentId,
-          derivedTitle ? { content: markdownContent, title: derivedTitle } : { content: markdownContent },
-          { touchUpdatedAt: false },
-        );
+        // The body stays in the editor buffer; loading only clothes a still
+        // blank title, and never touches `updatedAt` (reopening is not an edit).
+        if (derivedTitle) updateNote(currentId, { title: derivedTitle }, { touchUpdatedAt: false });
         markDirty(currentId, false);
       })
       .catch((e) => console.error("Failed to load note:", e));
@@ -374,8 +372,12 @@ const NoteEditor: React.FC<NoteEditorProps> = ({ onExportNote }) => {
   useEffect(() => {
     const handler = (event: { payload: { noteId: string; content: string } }) => {
       const { noteId: savedId, content } = event.payload;
-      if (savedId !== activeNoteIdRef.current) return;
       if (typeof content !== "string") return;
+      // The sticky window wrote the note file. Bump the metadata stamp even
+      // when this editor shows a different note, so search caches drop the old
+      // body; the open buffer (below) only reloads for the note on screen.
+      updateNote(savedId, {}, { touchUpdatedAt: true });
+      if (savedId !== activeNoteIdRef.current) return;
       if (isStoredEditorHtml(content)) {
         resetEditorContent(htmlToMarkdown(content));
       } else {
@@ -390,7 +392,7 @@ const NoteEditor: React.FC<NoteEditorProps> = ({ onExportNote }) => {
     return () => {
       unlisten.forEach((pending) => pending.then((fn) => fn()));
     };
-  }, [resetEditorContent]);
+  }, [resetEditorContent, markDirty, updateNote]);
 
   // A save from the detached note window. Sticky saves reload unconditionally
   // because a sticky is a companion view of a note the user is not editing
@@ -416,9 +418,9 @@ const NoteEditor: React.FC<NoteEditorProps> = ({ onExportNote }) => {
         }
         // The detached window writes the .md file directly, so nothing else
         // refreshes this note's metadata. Without this the sidebar, the tab
-        // strip and the status bar would keep the pre-detached timestamp (and
-        // the assistant would read a stale body) until the note is reopened.
-        updateNote(savedId, { content }, { touchUpdatedAt: true });
+        // strip, the status bar and search would keep the pre-detached
+        // timestamp and stale body until the note is reopened.
+        updateNote(savedId, {}, { touchUpdatedAt: true });
       },
     );
     return () => {
