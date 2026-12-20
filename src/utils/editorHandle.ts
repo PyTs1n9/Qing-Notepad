@@ -164,13 +164,32 @@ export const pluginDecorations: Extension = StateField.define<Map<string, Decora
  *   remote transaction merge has not been verified.
  */
 let active: EditorView | null = null;
+/** Note the active view belongs to; set together with the view so the two never drift. */
+let activeNoteId: string | null = null;
 
-export function setActiveEditor(view: EditorView | null): void {
+export function setActiveEditor(view: EditorView | null, noteId: string | null = null): void {
   active = view;
+  activeNoteId = view ? noteId : null;
 }
 
 export function getActiveEditor(): EditorView | null {
   return active;
+}
+
+/**
+ * Live Markdown source of the mounted editor, but only when it belongs to
+ * `noteId` (omit the id to read whichever editor is mounted).
+ *
+ * The note store no longer mirrors keystrokes into `noteStore.notes[].content`,
+ * so readers that need what the user sees right now — AI note writes, plugin
+ * `notes.get`, sidebar search — ask the editor handle instead of trusting the
+ * store copy. Returns `null` when no editor is mounted for that note, letting
+ * the caller fall back to `loadNoteContent`.
+ */
+export function getActiveEditorContent(noteId?: string): string | null {
+  if (!active) return null;
+  if (noteId !== undefined && activeNoteId !== noteId) return null;
+  return active.state.doc.toString();
 }
 
 /**

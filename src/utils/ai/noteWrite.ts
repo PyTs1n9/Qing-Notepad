@@ -12,6 +12,7 @@
  */
 import { emit } from "@tauri-apps/api/event";
 import { useNoteStore } from "@/stores/noteStore";
+import { getActiveEditorContent } from "@/utils/editorHandle";
 import {
   deleteNoteSnapshot,
   loadNoteContent,
@@ -42,17 +43,17 @@ export interface NoteToolResult {
 }
 
 /**
- * Resolve the authoritative current state of a note. The store's `content`
- * mirrors the live editor buffer for the open note (possibly unsaved); for
- * every other note the disk file is authoritative because the note index
- * carries metadata only.
+ * Resolve the authoritative current state of a note. The open note lives in
+ * the editor buffer (including unsaved keystrokes — the store no longer mirrors
+ * them), so it is read through the editor handle; every other note's body is
+ * read from disk because the note index carries metadata only.
  */
 async function resolveCurrentNote(noteId: string): Promise<NoteSnapshot | null> {
   const state = useNoteStore.getState();
   const note = state.notes.find((n) => n.id === noteId);
   if (!note) return null;
-  const content =
-    noteId === state.activeNoteId ? note.content : await loadNoteContent(noteId);
+  const live = noteId === state.activeNoteId ? getActiveEditorContent(noteId) : null;
+  const content = live ?? await loadNoteContent(noteId);
   return { title: note.title, content };
 }
 

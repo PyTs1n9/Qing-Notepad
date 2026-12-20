@@ -234,12 +234,27 @@ export interface BodyLookup {
  * `bodies` is the panel's prefetch cache: on cold start `note.content` is empty
  * for every note (the index file stores no body), so without it body search
  * would silently match nothing at all.
+ *
+ * `liveBodies` is the open note's live editor buffer. The store's `content` is
+ * only a snapshot from the last load/save once typing stops mirroring into the
+ * store, so when a live source answers for a note it wins outright — including
+ * an empty buffer, which must not fall back to a stale cached body.
  */
-export function buildSearchIndex(notes: Note[], bodies?: BodyLookup): NoteSearchDoc[] {
+export function buildSearchIndex(
+  notes: Note[],
+  bodies?: BodyLookup,
+  liveBodies?: BodyLookup,
+): NoteSearchDoc[] {
   return notes.map((note) => {
     const title = note.title ?? "";
-    const inline = note.content ?? "";
-    const source = inline.length > 0 ? inline : bodies?.get(note.id) ?? "";
+    const live = liveBodies?.get(note.id);
+    let source: string;
+    if (live !== undefined) {
+      source = live;
+    } else {
+      const inline = note.content ?? "";
+      source = inline.length > 0 ? inline : bodies?.get(note.id) ?? "";
+    }
     const cached = projectionCache.get(note);
     if (cached && cached.title === title && cached.source === source) {
       return { note, titleLower: cached.titleLower, bodyLower: cached.bodyLower, body: cached.body };

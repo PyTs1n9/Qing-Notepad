@@ -6,10 +6,10 @@
  * Comparing this fingerprint first is what keeps the index write at "metadata
  * changed" instead of "a key was pressed".
  *
- * `updatedAt` is deliberately **not** part of it: `updateNote` bumps it on every
- * keystroke, so including it would make the fingerprint differ every time and the
- * check would do nothing. The stored timestamp therefore lags until the next real
- * metadata edit, and no reader depends on it.
+ * `updatedAt` is deliberately **not** part of it: `updateNote` touches it on
+ * metadata edits and once per save (never per keystroke), so including it
+ * would make every save look like a metadata change. The stored timestamp
+ * therefore lags until the next real metadata edit, and no reader depends on it.
  */
 export interface IndexedNoteMetadata {
   id: string;

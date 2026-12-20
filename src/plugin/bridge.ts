@@ -29,6 +29,7 @@ import {
   DECORATION_KINDS,
   MAX_DECORATION_RANGES,
   getActiveEditor,
+  getActiveEditorContent,
   isDecorationKind,
   setPluginDecorations,
   type DecorationRange,
@@ -272,7 +273,10 @@ function resolveBoardId(value: unknown): string {
  */
 async function readNoteBody(note: Note): Promise<string> {
   const state = useNoteStore.getState();
-  const raw = note.id === state.activeNoteId ? note.content : await loadNoteContent(note.id);
+  // The open note's live buffer (unsaved keystrokes included) is the editor's,
+  // not the store's; every other note is read from disk via `loadNoteContent`.
+  const live = note.id === state.activeNoteId ? getActiveEditorContent(note.id) : null;
+  const raw = live ?? await loadNoteContent(note.id);
   return storedContentToMarkdown(raw);
 }
 

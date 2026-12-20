@@ -1121,17 +1121,14 @@ export default function App() {
     if (!targetNote) return;
 
     // Exporting the note that is open right now must export what is on screen,
-    // not the last autosaved revision: flush first, then read back from disk.
-    // Other notes are already persisted (switching tabs saves the outgoing one),
-    // so their in-memory copy is safe to use.
+    // not the last autosaved revision: flush first, then read the body from
+    // disk. The store no longer mirrors keystrokes, so the in-memory copy of any
+    // note is only a snapshot — tab switches save the outgoing note, and the
+    // active one was just flushed above, so disk is authoritative for both.
     const isActiveNote = targetNoteId === activeNoteId;
     if (isActiveNote) await flushActiveNote(targetNoteId);
 
-    const storedContent = isActiveNote
-      ? await loadNoteContent(targetNoteId)
-      : Object.prototype.hasOwnProperty.call(targetNote, "content")
-        ? targetNote.content
-        : await loadNoteContent(targetNoteId);
+    const storedContent = await loadNoteContent(targetNoteId);
 
     // Dialog, format dispatch and error reporting belong to the shared export
     // module: the detached note window offers the same command.

@@ -120,6 +120,25 @@ describe("片段与清洗", () => {
     expect(warm.hits[0].snippet).toBeTruthy();
   });
 
+  it("liveBodies：打开的笔记以编辑器实时缓冲区为准，清空后不回退旧正文", () => {
+    const notes = [note("live1", "title", "stale needle in store")];
+    const bodies = new Map([["live1", "cached needle body"]]);
+    const live = new Map([["live1", "fresh needle in editor"]]);
+    const withLive = searchIndex(buildSearchIndex(notes, bodies, live), "needle");
+    expect(withLive.totalMatched).toBe(1);
+    expect(withLive.hits[0].snippet?.text).toContain("fresh needle");
+
+    // An emptied buffer is authoritative: never fall back to the stale cache.
+    const emptied = new Map([["live1", ""]]);
+    expect(searchIndex(buildSearchIndex(notes, bodies, emptied), "needle").totalMatched).toBe(0);
+
+    // No live entry for this note → store snapshot wins over the prefetch cache.
+    const other = new Map([["someone-else", "needle"]]);
+    const fallback = searchIndex(buildSearchIndex(notes, bodies, other), "needle");
+    expect(fallback.totalMatched).toBe(1);
+    expect(fallback.hits[0].snippet?.text).toContain("stale needle");
+  });
+
   it("长正文裁剪后片段首尾标记与长度受控", () => {
     const longBody = `${"prefix ".repeat(60)}target ${"suffix ".repeat(60)}`;
     const hit = searchIndex(buildSearchIndex([note("l1", "long", longBody)]), "target").hits[0];

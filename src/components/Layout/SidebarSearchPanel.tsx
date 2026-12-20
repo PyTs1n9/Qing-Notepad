@@ -11,6 +11,7 @@ import { useNoteStore } from "@/stores/noteStore";
 import type { LangType } from "@/stores/settingsStore";
 import { t, tWithParams } from "@/utils/i18n";
 import { loadNoteContent } from "@/utils/storage";
+import { getActiveEditorContent } from "@/utils/editorHandle";
 import {
   BODY_READ_BATCH,
   MAX_BODY_CHARS,
@@ -20,6 +21,7 @@ import {
   buildSearchIndex,
   planBodyReads,
   searchIndex,
+  type BodyLookup,
   type NoteSearchRange,
 } from "@/utils/noteSearch";
 import { NoteBodyCache, pruneNoteBodyCache } from "@/utils/noteBodyCache";
@@ -45,6 +47,15 @@ interface SidebarSearchPanelProps {
  * pass, so its memory is a hard ceiling rather than a function of library size.
  */
 const bodyCache = new NoteBodyCache();
+
+/**
+ * Live editor buffer of the open note. The store's `content` snapshot is only
+ * as fresh as the last load/save, so searching reads the mounted editor for
+ * that note; every other note (and "no editor mounted") resolves to undefined.
+ */
+const liveBodies: BodyLookup = {
+  get: (noteId) => getActiveEditorContent(noteId) ?? undefined,
+};
 
 /** Same class string as `Sidebar`'s `headerActionButton` (24px target). */
 const iconButton =
@@ -96,7 +107,7 @@ const SidebarSearchPanel = ({
 
   const trimmed = query.trim();
   const deferred = useDeferredValue(trimmed);
-  const index = useMemo(() => buildSearchIndex(notes, bodyCache), [notes, bodyVersion]);
+  const index = useMemo(() => buildSearchIndex(notes, bodyCache, liveBodies), [notes, bodyVersion]);
   const result = useMemo(() => searchIndex(index, deferred, NOTE_SEARCH_LIMIT), [index, deferred]);
 
   // Prefetch bodies for notes the index never loaded. Failures are silent: a

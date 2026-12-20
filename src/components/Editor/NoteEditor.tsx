@@ -93,6 +93,11 @@ const NoteEditor: React.FC<NoteEditorProps> = ({ onExportNote }) => {
   // Refs to avoid stale closures in editor callbacks
   const activeNoteIdRef = useRef<string | null>(null);
   const mdContentRef = useRef("");
+  // Note the editor view belongs to. Mirrored during render (not in an effect)
+  // because the child's onViewChange effect fires before our own effects run;
+  // the render-time value is the note the freshly mounted view was keyed for.
+  const editorNoteIdRef = useRef<string | null>(null);
+  editorNoteIdRef.current = activeNoteId;
 
   // Live rendering is the default surface for a note. It shares the source
   // editor until the decoration layer lands, so switching to `source` only
@@ -190,6 +195,14 @@ const NoteEditor: React.FC<NoteEditorProps> = ({ onExportNote }) => {
     mdContentRef.current = mdContent;
   }, [mdContent]);
 
+  // A landed save is the one metadata event content edits produce: it clears the
+  // dirty dot and advances the store's projection (`content` snapshot +
+  // `updatedAt`) once per write instead of once per keystroke.
+  const recordSaved = useCallback((noteId: string, savedContent: string) => {
+    markDirty(noteId, false);
+    updateNote(noteId, { content: savedContent }, { touchUpdatedAt: true });
+  }, [markDirty, updateNote]);
+
   // Save function: persists current content to disk and notifies sticky windows
   const doSave = useCallback(async () => {
     const noteId = activeNoteIdRef.current;
@@ -223,7 +236,7 @@ const NoteEditor: React.FC<NoteEditorProps> = ({ onExportNote }) => {
         );
         return;
       }
-      markDirty(noteId, false);
+      recordSaved(noteId, contentToSave);
       // Notify open sticky windows to update
       emit("sticky:note-updated", { noteId, content: contentToSave });
       // The detached note window is a second editor for the same file: push the
@@ -235,7 +248,7 @@ const NoteEditor: React.FC<NoteEditorProps> = ({ onExportNote }) => {
       isSavingRef.current = false;
       setIsSaving(false);
     }
-  }, [getCurrentEditorContent, lang, markDirty]);
+  }, [getCurrentEditorContent, lang, markDirty, recordSaved]);
 
   // Expose a flush hook so the sidebar can persist pending edits before deleting.
   useEffect(() => {
@@ -285,7 +298,7 @@ const NoteEditor: React.FC<NoteEditorProps> = ({ onExportNote }) => {
         // Only clear the flag once the write landed, otherwise a failed save
         // would silently look saved in the tab strip.
         if (result.status === "ok") {
-          markDirty(prevId, false);
+          recordSaved(prevId, pendingContent);
         } else {
           console.error("Failed to save the previous note:", prevId, result.message);
         }
@@ -345,7 +358,7 @@ const NoteEditor: React.FC<NoteEditorProps> = ({ onExportNote }) => {
     return () => {
       cancelled = true;
     };
-  }, [activeNoteId, getCurrentEditorContent, resetEditorContent]); // eslint-disable-line
+  }, [activeNoteId, getCurrentEditorContent, resetEditorContent, recordSaved]); // eslint-disable-line
 
   useEffect(() => {
     if (!autoSaveInterval || !activeNoteId) return;
@@ -431,7 +444,12 @@ const NoteEditor: React.FC<NoteEditorProps> = ({ onExportNote }) => {
     return () => window.removeEventListener("keydown", handleKeyDown, { capture: true });
   }, [doSave]);
 
-  // Save markdown content on change (update store only, no disk write)
+  // Typing updates the editor buffer only. Writing `content` into the note store
+  // here was what made every keystroke fan out a new `notes` array to every
+  // store subscriber (App root, tree, sidebar, tabs, search); the buffer
+  // (`mdContentRef` / `mdContent`) is the single source while the note is open,
+  // and the store catches up once per save in `recordSaved`. The only metadata
+  // a keystroke may still write is a still-blank title, filled once.
   const handleMdChange = useCallback(
     (value: string) => {
       if (value === mdContentRef.current) return;
@@ -452,8 +470,10 @@ const NoteEditor: React.FC<NoteEditorProps> = ({ onExportNote }) => {
       // Only a still-blank title is filled in; an existing one (imported file
       // name, previously derived value) is never overwritten by later edits.
       const current = useNoteStore.getState().notes.find((note) => note.id === noteId);
-      const derivedTitle = current && !current.title.trim() ? deriveTitleFromContent(value) : "";
-      updateNote(noteId, derivedTitle ? { content: value, title: derivedTitle } : { content: value });
+      if (current && !current.title.trim()) {
+        const derivedTitle = deriveTitleFromContent(value);
+        if (derivedTitle) updateNote(noteId, { title: derivedTitle });
+      }
       markDirty(noteId, true);
     },
     [updateNote],
@@ -668,8 +688,9 @@ const NoteEditor: React.FC<NoteEditorProps> = ({ onExportNote }) => {
     // The single publication point for "which document do plugins act on".
     // `onViewChange` fires on mount and again with `null` on unmount, which is
     // exactly the lifetime `qing.editor` needs — no second effect, and no way
-    // for the two to disagree.
-    setActiveEditor(view);
+    // for the two to disagree. The note id rides along so readers can ask for
+    // the open note's live buffer (`getActiveEditorContent(noteId)`).
+    setActiveEditor(view, view ? editorNoteIdRef.current : null);
   }, []);
 
   useEffect(() => {
