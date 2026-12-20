@@ -22,7 +22,6 @@ import { useUpdateController } from "@/hooks/useUpdateController";
 import TodoView from "@/components/Todo/TodoView";
 import TodoSidebar from "@/components/Todo/TodoSidebar";
 import NoteEditor from "@/components/Editor/NoteEditor";
-import CanvasView from "@/components/Canvas/CanvasView";
 import AiSidebar from "@/components/AI/AiSidebar";
 import PluginSidebar from "@/components/Plugin/PluginSidebar";
 import InstallPermissionPrompt from "@/components/Plugin/InstallPermissionPrompt";
@@ -112,6 +111,11 @@ const WorkspaceSidebar = lazy(loadWorkspaceSidebar);
 // user who never opens it.
 const loadGraphPage = () => import("@/components/Graph/GraphPage");
 const GraphPage = lazy(loadGraphPage);
+// The only module that pulls TipTap/ProseMirror (canvas rich-text shapes).
+// A user who never opens the canvas must not pay for that parser on cold
+// start, so the canvas lives in its own chunk and loads on first entry.
+const loadCanvasView = () => import("@/components/Canvas/CanvasView");
+const CanvasView = lazy(loadCanvasView);
 type ResizableSidebar = "notebook" | "ai";
 const handledPasswordRecoveryUrls = new Set<string>();
 
@@ -1381,7 +1385,11 @@ export default function App() {
                   </Suspense>
                 )
                 : currentView === "canvas"
-                ? <CanvasView />
+                ? (
+                  <Suspense fallback={<div className="flex flex-1 items-center justify-center text-sm text-text-muted"><LoadingText label={t(lang, "loading")} /></div>}>
+                    <CanvasView />
+                  </Suspense>
+                )
                 : (
                   <>
                     <NoteTabBar onExportNote={(noteId) => void handleExportNote(noteId)} />
