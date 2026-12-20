@@ -1,7 +1,34 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-14T02:38:28Z",
+  "generatedAt": "2026-12-20T08:37:01Z",
   "items": [
+    {
+      "id": "2026-12-20-v0-9-9",
+      "kind": "update",
+      "publishedAt": "2026-12-20T08:37:01Z",
+      "startsAt": null,
+      "endsAt": null,
+      "minAppVersion": "0.7.0",
+      "maxAppVersionExclusive": null,
+      "showOnPrerelease": true,
+      "title": {
+        "zh": "v0.9.9：资源管理器改动不再回退，字号抬高与启动加速",
+        "en": "v0.9.9: explorer edits persist, larger type, lighter startup"
+      },
+      "body": {
+        "zh": "这一版没有新功能，主角是「更稳、更快、更清楚」：资源管理器改过的笔记重启后不再回退，输入框与编辑器里右键能唤出系统菜单，全应用字号统一抬高到可读下沿，启动与切画布明显变轻。\n\n**修复｜资源管理器改动重启后回退**\n\n- 在笔记树里改标题、拖动归类或删除过，重启后可能退回旧的样子：旧索引在特定情况下会接管当前索引，已删除的笔记也会被重新补录。\n- 现在可读的主索引是唯一权威，备份只在主索引缺失或损坏时兜底；删除的笔记留下墓碑，重启不会再冒出来，在途保存也写不回去。\n- 索引写入同一时间只跑一份，失败会退避重试并提示；删除失败会回滚并说明原因，不会再出现「看起来删了、重启又回来」。\n- 退出应用（含托盘 Quit）会先按顺序把正文、索引与设置写回，再结束进程；1.8 秒内没退完则强制退出兜底。\n\n**修复｜重命名笔记时按空格误触树操作**\n\n- 在笔记树里重命名时，输入框里的按键会冒泡给树：用空格给文件夹起名会触发折叠 / 打开，中文输入法组字期间的按键也可能被当成确认。\n- 现在重命名输入框自己接管按键：空格和普通字符正常输入，`Enter` 确认、`Esc` 取消，输入法组字期间不会误触；树级快捷键只在焦点落在行本身时生效。\n\n**修复｜输入框与编辑器里的右键菜单被吞**\n\n- 应用此前把所有右键都拦截成自绘菜单，输入框和编辑器里也弹不出系统的剪切 / 复制 / 粘贴菜单。\n- 现在文本输入框、文本域与可编辑区域放行原生右键菜单；其余界面与笔记树右键仍使用应用内菜单，树行菜单在可编辑输入框上不再抢占。\n\n**改进｜界面字号统一抬高**\n\n- 全应用字号收敛为固定阶梯：徽标 / 计数 / 快捷键 11px，辅助信息 12px，密集行 / 菜单 / 状态栏 13px，正文 14px，展示标题 15 / 17 / 19px。\n- 原来 9px、10px 的极小字不再使用，辅助信息不再低于 12px；文案、行高与布局保持原位，界面上不会出现低于 11px 的文字。\n\n**性能｜启动、画布、输入与搜索更轻**\n\n- 画布视图改为按需加载，编辑器内核移出首包，主程序首包体积减少约 490 KB。\n- 便签、磁贴、画布磁贴与独立笔记窗各自拆包按需加载，窗口首次加载体积比原来下降 45%–84%。\n- 编辑器输入不再每次按键把整篇正文写进全局笔记状态，正文改为需要时读取（打开中的笔记读编辑器实时缓冲区，其余按需从磁盘读取）；长文输入和列表刷新更省。\n- 笔记树与待办列表的行组件做了缓存，只重绘发生变化的那一行；便签窗口开关状态改为事件通知，去掉每 500ms 一次的状态轮询。\n- 侧栏搜索补读正文设置预算：一轮最多读取 200 篇 / 600 万字符，凑满一页结果即停；正文缓存改为有界 LRU（最多 256 篇 / 800 万字符），内容更新或笔记删除后自动失效。\n\n**说明**\n\n- 安装包下载完成后只保存在内存里，重启前退出应用需要重新下载（约 27 MB）。\n- 安装包做签名校验，签名对不上直接拒绝安装。",
+        "en": "This release ships no new features; it is about steadier, faster and clearer: notes edited in the explorer survive a restart, right-click inside inputs and the editor brings up the native menu, type across the app sits on a readable floor, and startup and canvas switching are noticeably lighter.\n\n**Fixed | Explorer edits rolled back after restart**\n\n- After renaming, dragging between folders or deleting in the note tree, a restart could show the old state: an old index could take over the current one, and deleted notes could be re-added.\n- The readable main index is now the sole authority, with the backup only stepping in when the main index is missing or corrupt; deleted notes leave a tombstone so they never come back, and saves still in flight cannot write them back either.\n- Only one index write runs at a time, failures retry with backoff and report back; a failed delete rolls back and explains why instead of appearing deleted and returning after a restart.\n- Quitting the app (including Quit from the tray) writes back notes, index and settings in order before exiting; if it has not exited within 1.8 seconds, it is force-quit as a fallback.\n\n**Fixed | Space in a rename field triggered tree shortcuts**\n\n- While renaming in the note tree, keystrokes reached the tree: typing a space in a folder name toggled fold/unfold, and keys during IME composition could be taken as a confirmation.\n- Rename fields now own their keys: spaces and ordinary characters type normally, `Enter` confirms and `Esc` cancels, IME composition is never interrupted; tree shortcuts only apply when focus sits on the row itself.\n\n**Fixed | Right-click menus swallowed in inputs and the editor**\n\n- The app used to swallow every right-click into its own menu, so inputs and the editor could not open the system cut / copy / paste menu.\n- Text inputs, textareas and editable areas now keep the native context menu; the rest of the UI and the note tree keep the in-app menus, and tree row menus no longer hijack editable fields.\n\n**Improved | Type scale raised across the app**\n\n- Font sizes are now a fixed ladder: 11px for badges / counters / shortcuts, 12px for secondary text, 13px for dense rows / menus / status bar, 14px for body text, and 15 / 17 / 19px for display headings.\n- The 9px and 10px sizes are gone and secondary text never drops below 12px; wording, line height and layout stay put, and no text renders below 11px.\n\n**Performance | Lighter startup, canvas, typing and search**\n\n- The canvas view loads on demand and the editor core leaves the initial bundle, cutting the main bundle by about 490 KB.\n- Sticky notes, tiles, canvas tiles and standalone note windows each load from their own chunk, reducing first-load size by 45%–84%.\n- Typing no longer copies the whole note body into global note state on every keystroke; the body is read when needed (the live editor buffer for the open note, disk on demand for the rest), so long notes and list refreshes cost less.\n- Note tree and todo list rows are memoized so only the row that changed re-renders; sticky window open state is event-driven, removing the 500 ms poll.\n- Sidebar search body prefetch is budgeted: at most 200 notes / 6 million characters per pass, stopping once a page of results is filled; the body cache is a bounded LRU (up to 256 notes / 8 million characters) and invalidates on edits or deletion.\n\n**Notes**\n\n- The installer stays in memory only; quitting before restarting means downloading again (~27 MB).\n- The installer signature is verified; a mismatch aborts the install."
+      },
+      "dismissible": true,
+      "pinned": false,
+      "link": {
+        "url": "https://github.com/PyTs1n9/Qing-Notepad/releases/tag/v0.9.9",
+        "label": {
+          "zh": "查看发布说明",
+          "en": "Release notes"
+        }
+      }
+    },
     {
       "id": "2026-12-14-v0-9-8",
       "kind": "update",
