@@ -1,14 +1,20 @@
-import React from "react";
+import React, { lazy, Suspense } from "react";
 import ReactDOM from "react-dom/client";
-import App from "./App";
-import TileView from "./components/Tile/TileView";
-import StickyNote from "./components/Sticky/StickyNote";
-import CanvasTileView from "./components/Canvas/CanvasTileView";
-import NoteWindowView from "./components/NoteWindow/NoteWindowView";
 import RootErrorBoundary from "./components/Layout/RootErrorBoundary";
 import WindowBindingLayer from "./components/Layout/WindowBindingLayer";
 import { isNativeTextMenuTarget } from "./utils/contextMenu";
 import "./index.css";
+
+// One entry (`index.html`) serves every window, so each window root is imported
+// on demand: Rollup then emits a separate chunk per window plus shared code.
+// A sticky note or tile window must not download and parse the main app, the
+// canvas and the workspace bundles on cold open. Branches stay statically
+// decidable (URL parameters), never a runtime-chosen import target.
+const App = lazy(() => import("./App"));
+const TileView = lazy(() => import("./components/Tile/TileView"));
+const StickyNote = lazy(() => import("./components/Sticky/StickyNote"));
+const CanvasTileView = lazy(() => import("./components/Canvas/CanvasTileView"));
+const NoteWindowView = lazy(() => import("./components/NoteWindow/NoteWindowView"));
 
 // Suppress the WebView's default context menu outside text-editing surfaces.
 // Inputs, textareas and the editor (contenteditable) keep the native cut /
@@ -102,7 +108,12 @@ ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
     <RootErrorBoundary>
       {/* 挂在根上而不是各视图里：主窗口、笔记窗口、贴纸、磁贴都从这里过一遍，
           只有 `main` 与 `note-window-*` 会真的连上成组状态。 */}
-      <WindowBindingLayer>{content}</WindowBindingLayer>
+      <WindowBindingLayer>
+        {/* Every window root is lazy (see top of file); the chunk sits beside the
+            entry inside the bundle, so the fallback only spans the gap between
+            mount and the local chunk resolving. */}
+        <Suspense fallback={null}>{content}</Suspense>
+      </WindowBindingLayer>
     </RootErrorBoundary>
   </React.StrictMode>,
 );
