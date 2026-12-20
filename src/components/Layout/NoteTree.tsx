@@ -1,13 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
-  ChevronDown,
-  ChevronRight,
   FileDown,
   FilePlus2,
-  FileText,
-  Folder,
   FolderInput,
-  FolderOpen,
   FolderPlus,
   Pencil,
   Pin,
@@ -19,11 +14,15 @@ import {
   buildNoteTree,
   collectFolderIds,
   flattenNoteTree,
-  getTreeIndent,
   isFolderExpanded,
   type NoteTreeFolder,
   type TreeRow,
 } from "@/components/Layout/noteTreeModel";
+import {
+  TreeFolderRowView,
+  TreeNoteRowView,
+  type NoteTreeRowActions,
+} from "@/components/Layout/NoteTreeRows";
 import TreeContextMenu, { type TreeMenuItem } from "@/components/Layout/TreeContextMenu";
 import MoveToFolderDialog, { type MoveTarget } from "@/components/Layout/MoveToFolderDialog";
 import EmptyState from "@/components/Layout/EmptyState";
@@ -70,23 +69,21 @@ const NoteTree: React.FC<NoteTreeProps> = ({
   autoRenameCategoryId = null,
   onAutoRenameHandled,
 }) => {
-  const {
-    notes,
-    categories,
-    searchQuery,
-    filterTag,
-    activeNoteId,
-    activeCategoryId,
-    setActiveCategoryId,
-    updateCategory,
-    updateNote,
-    reorderNotes,
-    togglePinned,
-    toggleCategoryPinned,
-    moveCategory,
-    moveCategoryBeside,
-    deleteCategory,
-  } = useNoteStore();
+  const notes = useNoteStore((s) => s.notes);
+  const categories = useNoteStore((s) => s.categories);
+  const searchQuery = useNoteStore((s) => s.searchQuery);
+  const filterTag = useNoteStore((s) => s.filterTag);
+  const activeNoteId = useNoteStore((s) => s.activeNoteId);
+  const activeCategoryId = useNoteStore((s) => s.activeCategoryId);
+  const setActiveCategoryId = useNoteStore((s) => s.setActiveCategoryId);
+  const updateCategory = useNoteStore((s) => s.updateCategory);
+  const updateNote = useNoteStore((s) => s.updateNote);
+  const reorderNotes = useNoteStore((s) => s.reorderNotes);
+  const togglePinned = useNoteStore((s) => s.togglePinned);
+  const toggleCategoryPinned = useNoteStore((s) => s.toggleCategoryPinned);
+  const moveCategory = useNoteStore((s) => s.moveCategory);
+  const moveCategoryBeside = useNoteStore((s) => s.moveCategoryBeside);
+  const deleteCategory = useNoteStore((s) => s.deleteCategory);
   const expandedIds = useSettingsStore((s) => s.expandedFolderIds);
   const setExpandedFolderIds = useSettingsStore((s) => s.setExpandedFolderIds);
 
@@ -327,23 +324,7 @@ const NoteTree: React.FC<NoteTreeProps> = ({
     return Boolean(el.closest("input, textarea, select, [contenteditable='true']"));
   };
 
-  // Inline rename field: keep every key inside the input, and let the IME own
-  // Space/Enter while a composition (e.g. pinyin candidates) is active.
-  const handleRenameKeyDown = (
-    event: React.KeyboardEvent<HTMLInputElement>,
-    finish: () => void,
-    cancel: () => void,
-  ) => {
-    event.stopPropagation();
-    if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
-    if (event.key === "Enter") {
-      event.preventDefault();
-      finish();
-    } else if (event.key === "Escape") {
-      event.preventDefault();
-      cancel();
-    }
-  };
+  // Inline rename key handling lives with the row views (`NoteTreeRows.tsx`).
 
   // Tree keyboard model: Enter/Space behave like a click, Left/Right fold and
   // unfold, Up/Down move focus between visible rows.
@@ -754,169 +735,71 @@ const NoteTree: React.FC<NoteTreeProps> = ({
     }
   };
 
-  const renderFolderRow = (row: TreeRow & { kind: "folder" }, index: number) => {
-    const { folder, depth, noteCount, folderCount, expanded } = row;
-    const isActive = activeCategoryId === (folder.virtual ? UNCATEGORIZED_CATEGORY_ID : folder.id);
-    const isDropInside = dropTarget?.kind === "folder" && dropTarget.id === folder.id;
-    const isDropBefore = dropTarget?.kind === "folder-insert"
-      && dropTarget.id === folder.id && dropTarget.position === "before";
-    const isDropAfter = dropTarget?.kind === "folder-insert"
-      && dropTarget.id === folder.id && dropTarget.position === "after";
-    const category = folder.virtual
-      ? null
-      : categories.find((item) => item.id === folder.id) ?? null;
-    const indent = getTreeIndent(depth);
-    const insideActive = isInsideActiveFolder(folder.id);
-
-    return (
-      <div
-        key={`folder:${folder.id}`}
-        data-tree-row
-        data-tree-folder-id={folder.id}
-        data-tree-row-index={index}
-        role="treeitem"
-        aria-expanded={expanded}
-        aria-selected={isActive}
-        tabIndex={rowTabIndex("folder", folder.id, index)}
-        onClick={() => handleSelectFolder(row)}
-        onMouseDown={category ? (event) => beginDrag(event, event.currentTarget) : undefined}
-        onContextMenu={(event) => openContextMenu(event, row)}
-        onFocus={() => setFocusedRowKey(`folder:${folder.id}`)}
-        title={folder.name || t(lang, "unnamedFolder")}
-        className={`group relative mb-0.5 rounded-lg pr-2 text-xs transition-colors cursor-pointer
-          ${isActive
-            ? "flat-active-row text-text-primary"
-            : `text-text-secondary ${insideActive ? "tree-subtree-tint" : "hover:bg-bg-hover"}`}
-          ${isDropInside ? "drag-target-inside" : ""}`}
-      >
-        {isDropBefore && <span aria-hidden="true" className="drag-insertion-line drag-insertion-line--before" />}
-        {isDropAfter && <span aria-hidden="true" className="drag-insertion-line drag-insertion-line--after" />}
-        <div
-          className="flex h-8 w-full items-center gap-1.5"
-          style={{ paddingLeft: indent + 4 }}
-        >
-          <span
-            aria-hidden="true"
-            className="flex h-4 w-4 flex-shrink-0 items-center justify-center text-text-muted"
-          >
-            {expanded ? <ChevronDown size={12} strokeWidth={1.8} /> : <ChevronRight size={12} strokeWidth={1.8} />}
-          </span>
-          <span className="flex-shrink-0 text-text-muted">
-            {expanded
-              ? <FolderOpen size={14} strokeWidth={1.8} />
-              : <Folder size={14} strokeWidth={1.8} />}
-          </span>
-          {category && editingFolderId === category.id ? (
-            <input
-              value={editingName}
-              onClick={(event) => event.stopPropagation()}
-              onMouseDown={(event) => event.stopPropagation()}
-              onChange={(event) => setEditingName(event.target.value)}
-              onBlur={finishRename}
-              onKeyDown={(event) =>
-                handleRenameKeyDown(event, finishRename, () => {
-                  setEditingFolderId(null);
-                  setEditingName("");
-                })
-              }
-              autoFocus
-              className="min-w-0 flex-1 rounded border border-border bg-bg-primary px-1 py-0.5 text-xs text-text-primary outline-none"
-            />
-          ) : (
-            <span className={`min-w-0 flex-1 truncate font-medium ${folder.name ? "" : "italic text-text-muted"}`}>
-              {folder.name || t(lang, "unnamedFolder")}
-            </span>
-          )}
-          {folder.pinned && <Pin size={10} className="flex-shrink-0 text-accent-text" />}
-          <span
-            className={`inline-flex h-[17px] min-w-[17px] flex-shrink-0 items-center justify-center rounded-full px-1.5 text-[10px] font-semibold leading-none tabular-nums
-              ${isActive
-                ? "bg-accent text-on-accent"
-                : "border border-border/70 bg-bg-primary/70 text-text-muted"}`}
-          >
-            {noteCount}
-          </span>
-          {folderCount > 0 && !category && (
-            <span className="flex-shrink-0 text-[10px] text-text-muted">{folderCount}</span>
-          )}
-        </div>
-      </div>
-    );
+  // The memoized row views (`NoteTreeRows.tsx`) take primitives only, plus
+  // this one stable actions object. Each method reads the latest rows and calls
+  // the latest handler through a ref, so a row that memo skips re-rendering
+  // still acts on current state instead of on a stale closure.
+  const rowsRef = useRef(rows);
+  rowsRef.current = rows;
+  const latestHandlersRef = useRef({
+    handleSelectFolder,
+    handleSelectNote,
+    handlePinNote,
+    beginDrag,
+    openContextMenu,
+    finishRename,
+    finishNoteRename,
+  });
+  latestHandlersRef.current = {
+    handleSelectFolder,
+    handleSelectNote,
+    handlePinNote,
+    beginDrag,
+    openContextMenu,
+    finishRename,
+    finishNoteRename,
   };
-
-  const renderNoteRow = (row: TreeRow & { kind: "note" }, index: number) => {
-    const { note, depth } = row;
-    const isActive = activeNoteId === note.id;
-    const isDropBefore = dropTarget?.kind === "note" && dropTarget.id === note.id && dropTarget.position === "before";
-    const isDropAfter = dropTarget?.kind === "note" && dropTarget.id === note.id && dropTarget.position === "after";
-    const indent = getTreeIndent(depth);
-    const insideActive = isInsideActiveFolder(row.folderId);
-
-    return (
-      <div
-        key={`note:${note.id}`}
-        data-tree-row
-        data-tree-note-id={note.id}
-        data-tree-row-index={index}
-        role="treeitem"
-        aria-selected={isActive}
-        tabIndex={rowTabIndex("note", note.id, index)}
-        onClick={() => handleSelectNote(note)}
-        onDoubleClick={() => handlePinNote(note)}
-        onMouseDown={note.pinned ? undefined : (event) => beginDrag(event, event.currentTarget)}
-        onContextMenu={(event) => openContextMenu(event, row)}
-        onFocus={() => setFocusedRowKey(`note:${note.id}`)}
-        className={`group relative mb-0.5 rounded-lg pr-2 transition-colors cursor-pointer
-          ${isActive
-            ? "flat-active-row text-text-primary"
-            : `text-text-secondary ${insideActive ? "tree-subtree-tint" : "hover:bg-bg-hover"}`}`}
-      >
-        {isDropBefore && <span aria-hidden="true" className="drag-insertion-line drag-insertion-line--before" />}
-        {isDropAfter && <span aria-hidden="true" className="drag-insertion-line drag-insertion-line--after" />}
-        <div
-          className="flex h-8 w-full items-center gap-1.5"
-          style={{ paddingLeft: indent + 4 }}
-        >
-          {/* Same width as the folder chevron, so file icons line up with the
-              folder icon above them instead of with the disclosure arrow. */}
-          <span aria-hidden="true" className="h-4 w-4 flex-shrink-0" />
-          <span
-            className={`flex flex-shrink-0 items-center justify-center
-              ${isActive ? "text-accent-text" : "text-text-muted"}`}
-          >
-            {note.pinned
-              ? <Pin size={13} strokeWidth={1.8} />
-              : <FileText size={13} strokeWidth={1.8} />}
-          </span>
-          {editingNoteId === note.id ? (
-            <input
-              value={editingNoteTitle}
-              onClick={(event) => event.stopPropagation()}
-              onMouseDown={(event) => event.stopPropagation()}
-              onDoubleClick={(event) => event.stopPropagation()}
-              onChange={(event) => setEditingNoteTitle(event.target.value)}
-              onBlur={finishNoteRename}
-              onKeyDown={(event) =>
-                handleRenameKeyDown(event, finishNoteRename, () => {
-                  setEditingNoteId(null);
-                  setEditingNoteTitle("");
-                })
-              }
-              autoFocus
-              className="min-w-0 flex-1 rounded border border-border bg-bg-primary px-1 py-0.5 text-[13px] text-text-primary outline-none"
-            />
-          ) : (
-            <span
-              className="min-w-0 flex-1 truncate text-left text-[13px] font-medium"
-              title={getNoteTitle(note)}
-            >
-              {getNoteTitle(note)}
-            </span>
-          )}
-        </div>
-      </div>
-    );
-  };
+  const rowActions = useMemo<NoteTreeRowActions>(() => ({
+    selectFolder: (index) => {
+      const row = rowsRef.current[index];
+      if (row?.kind === "folder") latestHandlersRef.current.handleSelectFolder(row);
+    },
+    selectNote: (index) => {
+      const row = rowsRef.current[index];
+      if (row?.kind === "note") latestHandlersRef.current.handleSelectNote(row.note);
+    },
+    pinNote: (index) => {
+      const row = rowsRef.current[index];
+      if (row?.kind === "note") latestHandlersRef.current.handlePinNote(row.note);
+    },
+    dragFolder: (index, event) => {
+      const row = rowsRef.current[index];
+      if (row?.kind === "folder") latestHandlersRef.current.beginDrag(event, event.currentTarget);
+    },
+    dragNote: (index, event) => {
+      const row = rowsRef.current[index];
+      if (row?.kind === "note" && !row.note.pinned) {
+        latestHandlersRef.current.beginDrag(event, event.currentTarget);
+      }
+    },
+    openRowMenu: (index, event) => {
+      const row = rowsRef.current[index];
+      if (row) latestHandlersRef.current.openContextMenu(event, row);
+    },
+    focusRow: (key) => setFocusedRowKey(key),
+    setEditingFolderName: (name) => setEditingName(name),
+    setEditingNoteTitle: (title) => setEditingNoteTitle(title),
+    finishFolderRename: () => latestHandlersRef.current.finishRename(),
+    cancelFolderRename: () => {
+      setEditingFolderId(null);
+      setEditingName("");
+    },
+    finishNoteRename: () => latestHandlersRef.current.finishNoteRename(),
+    cancelNoteRename: () => {
+      setEditingNoteId(null);
+      setEditingNoteTitle("");
+    },
+  }), []);
 
   return (
     <>
@@ -937,7 +820,60 @@ const NoteTree: React.FC<NoteTreeProps> = ({
           setMenu({ x: event.clientX, y: event.clientY, row: null });
         }}
       >
-        {rows.map((row, index) => (row.kind === "folder" ? renderFolderRow(row, index) : renderNoteRow(row, index)))}
+        {rows.map((row, index) => {
+          if (row.kind === "folder") {
+            const { folder, depth, noteCount, folderCount, expanded } = row;
+            const isActive = activeCategoryId === (folder.virtual ? UNCATEGORIZED_CATEGORY_ID : folder.id);
+            const isDropInside = dropTarget?.kind === "folder" && dropTarget.id === folder.id;
+            const isDropBefore = dropTarget?.kind === "folder-insert"
+              && dropTarget.id === folder.id && dropTarget.position === "before";
+            const isDropAfter = dropTarget?.kind === "folder-insert"
+              && dropTarget.id === folder.id && dropTarget.position === "after";
+            return (
+              <TreeFolderRowView
+                key={"folder:" + folder.id}
+                folderId={folder.id}
+                name={folder.name}
+                virtual={folder.virtual}
+                pinned={folder.pinned}
+                depth={depth}
+                noteCount={noteCount}
+                folderCount={folderCount}
+                expanded={expanded}
+                isActive={isActive}
+                insideActive={isInsideActiveFolder(folder.id)}
+                dropPosition={isDropInside ? "inside" : isDropBefore ? "before" : isDropAfter ? "after" : null}
+                tabIndex={rowTabIndex("folder", folder.id, index)}
+                rowIndex={index}
+                editing={editingFolderId === folder.id}
+                editingName={editingFolderId === folder.id ? editingName : ""}
+                canDrag={categories.some((item) => item.id === folder.id)}
+                unnamedLabel={t(lang, "unnamedFolder")}
+                actions={rowActions}
+              />
+            );
+          }
+          const { note, folderId, depth } = row;
+          const isDropBefore = dropTarget?.kind === "note" && dropTarget.id === note.id && dropTarget.position === "before";
+          const isDropAfter = dropTarget?.kind === "note" && dropTarget.id === note.id && dropTarget.position === "after";
+          return (
+            <TreeNoteRowView
+              key={"note:" + note.id}
+              noteId={note.id}
+              title={getNoteTitle(note)}
+              pinned={Boolean(note.pinned)}
+              depth={depth}
+              isActive={activeNoteId === note.id}
+              insideActive={isInsideActiveFolder(folderId)}
+              dropPosition={isDropBefore ? "before" : isDropAfter ? "after" : null}
+              tabIndex={rowTabIndex("note", note.id, index)}
+              rowIndex={index}
+              editing={editingNoteId === note.id}
+              editingTitle={editingNoteId === note.id ? editingNoteTitle : ""}
+              actions={rowActions}
+            />
+          );
+        })}
         {/* An empty tree means two different things, and only one of them wants
             a "create something" button: a filtered tree wants the query gone. */}
         {rows.length === 0 &&

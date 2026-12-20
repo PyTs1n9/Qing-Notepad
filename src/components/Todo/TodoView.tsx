@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useLayoutEffect, useCallback } from "react";
+import React, { memo, useMemo, useState, useRef, useEffect, useLayoutEffect, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { AlignLeft, Trash2, Circle, Check, CheckCircle2, Flag, GripVertical, CalendarDays, X, ChevronLeft, ChevronRight, Pin, PinOff, ListPlus } from "lucide-react";
 import { useTodoStore } from "@/stores/todoStore";
@@ -98,19 +98,609 @@ const getYearRange = (date: Date) => {
   return Array.from({ length: 12 }, (_, index) => startYear + index);
 };
 
+interface TodoTaskActions {
+  toggleExpanded: (todoId: string) => void;
+  toggleTodo: (todoId: string) => void;
+  deleteTodo: (todoId: string) => void;
+  updateTodo: (todoId: string, updates: Partial<Todo>) => void;
+  togglePinned: (todoId: string) => void;
+  dragStart: (event: React.MouseEvent, index: number) => void;
+  startEditing: (id: string, title: string) => void;
+  setEditingTitle: (title: string) => void;
+  confirmEdit: () => void;
+  cancelEdit: () => void;
+  addSubtask: (parentId: string) => void;
+  cyclePriority: (id: string, current: Priority) => void;
+  toggleCalendar: (todoId: string, dueDate: string | undefined, element: HTMLElement) => void;
+  requestDelete: (todo: Todo) => void;
+  setDescriptionEditing: (todoId: string | null) => void;
+}
+
+interface TodoTaskGroupProps {
+  todo: Todo;
+  subtasks: Todo[];
+  index: number;
+  isDragging: boolean;
+  isDragOver: boolean;
+  dragPosition: "before" | "after" | null;
+  todayInputValue: string;
+  lang: "zh" | "en";
+  /** Set only when this group (the task or one of its subtasks) is being edited. */
+  editingId: string | null;
+  editingTitle: string;
+  calendarOpen: boolean;
+  descriptionEditing: boolean;
+  actions: TodoTaskActions;
+}
+
+/**
+ * One task row with its description card and subtasks, memoized so typing in
+ * one title / toggling one checkbox / dragging one row re-renders only the
+ * rows whose props changed. All handlers come in through the stable `actions`
+ * object; the row itself reads no store.
+ */
+const TodoTaskGroup = memo(function TodoTaskGroup({
+  todo,
+  subtasks,
+  index,
+  isDragging,
+  isDragOver,
+  dragPosition,
+  todayInputValue,
+  lang,
+  editingId,
+  editingTitle,
+  calendarOpen,
+  descriptionEditing,
+  actions,
+}: TodoTaskGroupProps) {
+  const isOverdue = Boolean(todo.dueDate && todo.dueDate < todayInputValue && !todo.completed);
+  const hasSubtasks = subtasks.length > 0;
+  const doneSubtasks = subtasks.filter((subtask) => subtask.completed).length;
+  const isExpanded = hasSubtasks && Boolean(todo.expanded);
+
+  // Focus + select the inline field as soon as this group enters edit mode
+  // (a newly added subtask included).
+  const editInputRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (editingId && editInputRef.current) {
+      editInputRef.current.focus();
+      editInputRef.current.select();
+    }
+  }, [editingId]);
+
+  return (
+            <div className="todo-task-group border-b border-border/55 last:border-b-0">
+            <div
+              data-todo-row-id={todo.id}
+              className={`todo-task-row group relative flex items-center gap-2.5 rounded-lg px-2.5 py-2
+                ${isDragging ? "opacity-30" : "hover:bg-bg-hover"}
+                ${isDragOver ? "bg-accent-light/35" : ""}`}
+            >
+              {isDragOver && dragPosition && (
+                <span
+                  aria-hidden="true"
+                  className={`drag-insertion-line drag-insertion-line--${dragPosition}`}
+                />
+              )}
+              {/* 把手与展开位合成一个「行前导」簇：簇内不留间距，簇右边缘再内收
+                  6px，把把手到勾选框的间距从 40.5px 收到 24.5px。簇外的行间距
+                  gap-2.5 保持不变，右侧按钮组因此不受影响。
+                  改这两个值时必须同步下面描述容器 ml-[58px] 与子任务竖线 ml-[58px]
+                  的算式：10 + 14 + 0 + 16 - 6 = 34（簇 margin box 右缘）。 */}
+              <div className="flex flex-shrink-0 items-center gap-0 -mr-1.5">
+                {!todo.pinned && (
+                  <GripVertical
+                    size={14}
+                    className="flex-shrink-0 cursor-grab select-none text-text-muted opacity-30 transition-opacity group-hover:opacity-100 active:cursor-grabbing"
+                    onMouseDown={(e) => actions.dragStart(e, index)}
+                  />
+                )}
+                {todo.pinned && <Pin size={14} className="flex-shrink-0 text-accent-text" />}
+                {/* 固定宽度的展开位，保证有无子待办时勾选框都对齐 */}
+                <div className="flex w-4 flex-shrink-0 items-center justify-center">
+                  {hasSubtasks && (
+                    <button
+                      type="button"
+                      onClick={() => actions.toggleExpanded(todo.id)}
+                      className="flex h-4 w-4 cursor-pointer items-center justify-center rounded text-text-muted
+                        transition-colors hover:bg-bg-hover hover:text-text-primary"
+                      title={isExpanded ? t(lang, "collapseSubtasks") : t(lang, "expandSubtasks")}
+                      aria-expanded={isExpanded}
+                      aria-label={isExpanded ? t(lang, "collapseSubtasks") : t(lang, "expandSubtasks")}
+                    >
+                      <ChevronRight
+                        size={13}
+                        className={`transition-transform duration-150 ${isExpanded ? "rotate-90" : ""}`}
+                      />
+                    </button>
+                  )}
+                </div>
+              </div>
+              <button
+                onClick={() => actions.toggleTodo(todo.id)}
+                className={`flex h-7 w-7 flex-shrink-0 cursor-pointer items-center justify-center rounded-full hover:bg-accent-light ${todo.completed ? "todo-check-done" : ""}`}
+              >
+                {todo.completed ? (
+                  <CheckCircle2 size={19} className="text-success" />
+                ) : (
+                  <Circle size={19} className="text-text-muted hover:text-accent-text transition-colors" />
+                )}
+              </button>
+
+              {/* 内联编辑标题：点击原地变输入框 */}
+              {editingId === todo.id ? (
+                <input
+                  ref={editInputRef}
+                  type="text"
+                  value={editingTitle}
+                  onChange={(e) => actions.setEditingTitle(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") actions.confirmEdit();
+                    if (e.key === "Escape") actions.cancelEdit();
+                  }}
+                  onBlur={() => actions.confirmEdit()}
+                  className="flex-1 text-sm px-1 py-0.5 rounded border border-accent bg-bg-primary
+                    text-text-primary focus:outline-none focus:ring-1 focus:ring-accent"
+                />
+              ) : (
+                <span
+                  onClick={() => actions.startEditing(todo.id, todo.title)}
+                  className={`min-w-0 flex-1 cursor-text truncate rounded px-1 py-0.5 text-sm transition-colors hover:bg-bg-hover
+                    ${todo.completed ? "text-text-secondary line-through" : "text-text-primary"}`}
+                  title={todo.title}
+                >
+                  {todo.title}
+                </span>
+              )}
+
+              {/* Subtask progress. It used to be a pill wedged between the title
+                  and the date, which meant it floated wherever the title happened
+                  to end and moved from row to row. A fixed 34px slot, right
+                  aligned against the date column, puts every counter in the same
+                  place and lets the number itself be plain - a pill out there in
+                  the middle of the row read as a button nobody could press. */}
+              <span className="flex w-[34px] flex-shrink-0 justify-end">
+                {hasSubtasks && (
+                  <span
+                    className="text-[11px] leading-none tabular-nums text-text-secondary"
+                    title={`${doneSubtasks}/${subtasks.length} ${t(lang, "subtask")}`}
+                    aria-label={`${doneSubtasks}/${subtasks.length} ${t(lang, "subtask")}`}
+                  >
+                    {doneSubtasks}/{subtasks.length}
+                  </span>
+                )}
+              </span>
+
+              {/* Fixed-width date slot, sitting to the left of the icon cluster.
+                  The slot is always 96px - wide enough for the longest string the
+                  formatter can produce ("2025/10/28") - whether or not a date
+                  exists: with a shrink-to-fit chip, every row that had a
+                  deadline pushed the actions sideways and the right edge went
+                  ragged. Left-aligned, not right: the formatter drops the year
+                  for dates in the current year, so right-aligning would slide
+                  "10/28" and "2025/10/28" to different starting points inside the
+                  same column. */}
+              <div className="flex w-[96px] flex-shrink-0 items-center justify-start gap-1">
+                {todo.dueDate ? (
+                  <button
+                    type="button"
+                    onClick={(e) => actions.toggleCalendar(todo.id, todo.dueDate, e.currentTarget)}
+                    className={`flex h-6 cursor-pointer items-center gap-1 rounded-md px-1.5 text-xs tabular-nums transition-colors
+                      ${isOverdue ? "text-danger hover:bg-danger/10" : "text-text-secondary hover:bg-bg-hover"}`}
+                    title={t(lang, "dueDate")}
+                    aria-expanded={calendarOpen}
+                    aria-label={t(lang, "dueDate")}
+                  >
+                    <CalendarDays size={12} className="flex-shrink-0" />
+                    <span className="whitespace-nowrap leading-none">
+                      {formatDateInputValue(todo.dueDate, lang)}
+                    </span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={(e) => actions.toggleCalendar(todo.id, todo.dueDate, e.currentTarget)}
+                    className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-md text-text-muted
+                      transition-all hover:bg-bg-hover hover:text-accent-text"
+                    title={t(lang, "noDueDate")}
+                    aria-expanded={calendarOpen}
+                    aria-label={t(lang, "dueDate")}
+                  >
+                    <CalendarDays size={12} />
+                  </button>
+                )}
+
+              </div>
+
+              {/* The icon cluster follows the date slot, so its left edge is a
+                  fixed distance from the row's end on every row. */}
+              <div className="flex flex-shrink-0 items-center gap-0.5">
+                <button
+                  type="button"
+                  onClick={() => actions.setDescriptionEditing(todo.id)}
+                  className={`flex h-6 w-6 cursor-pointer items-center justify-center rounded-full transition-all
+                    ${Boolean(todo.description?.trim())
+                      ? "text-accent-text hover:bg-accent-light"
+                      : "text-text-muted hover:bg-bg-hover hover:text-accent-text"}`}
+                  title={Boolean(todo.description?.trim()) ? t(lang, "editTodoDescription") : t(lang, "addTodoDescription")}
+                  aria-label={Boolean(todo.description?.trim()) ? t(lang, "editTodoDescription") : t(lang, "addTodoDescription")}
+                >
+                  <AlignLeft size={12} />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => actions.addSubtask(todo.id)}
+                  className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-text-muted
+                    transition-all hover:bg-bg-hover hover:text-accent-text"
+                  title={t(lang, "addSubtask")}
+                  aria-label={t(lang, "addSubtask")}
+                >
+                  <ListPlus size={12} />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => actions.togglePinned(todo.id)}
+                  className={`flex h-6 w-6 cursor-pointer items-center justify-center rounded-full transition-all
+                    ${todo.pinned
+                      ? "text-accent-text bg-accent-light"
+                      : "text-text-muted hover:bg-bg-hover hover:text-accent-text"}`}
+                  title={todo.pinned ? t(lang, "unpinTodo") : t(lang, "pinTodo")}
+                  aria-label={todo.pinned ? t(lang, "unpinTodo") : t(lang, "pinTodo")}
+                >
+                  {todo.pinned ? <PinOff size={12} /> : <Pin size={12} />}
+                </button>
+              </div>
+
+              {/* 点击优先级旗直接循环切换。颜色走 token（低=中性、中=warning、高=danger），
+                  在深色主题下不会再出现 `bg-*-100` 那种亮块。 */}
+              <button
+                type="button"
+                onClick={() => actions.cyclePriority(todo.id, todo.priority)}
+                className={`flex h-6 w-6 flex-shrink-0 cursor-pointer items-center justify-center rounded-md
+                  transition-colors hover:bg-bg-hover ${priorityTone[todo.priority]}`}
+                title={t(lang, todo.priority === "low" ? "low" : todo.priority === "medium" ? "medium" : "high")}
+                aria-label={t(lang, todo.priority === "low" ? "low" : todo.priority === "medium" ? "medium" : "high")}
+              >
+                <Flag
+                  size={12}
+                  className={todo.priority === "low" ? "opacity-45" : ""}
+                  fill={todo.priority === "high" ? "currentColor" : "none"}
+                />
+              </button>
+
+              <button
+                onClick={() => {
+                  if (todo.pinned) return;
+                  actions.requestDelete(todo);
+                }}
+                disabled={todo.pinned}
+                className={`transition-all
+                  ${todo.pinned
+                    ? "text-text-muted/35 cursor-not-allowed"
+                    : "text-text-muted hover:text-danger cursor-pointer"}`}
+                title={t(lang, "deleteTodo")}
+                aria-disabled={todo.pinned}
+              >
+                <Trash2 size={14} />
+              </button>
+            </div>
+
+            {/* The body of the task hangs off the same rail as the subtasks
+                (58px = the toggle's centre), so description and children read as
+                two faces of one task instead of a card parked under a row. */}
+            <div className="ml-[58px] mr-2 pb-0.5">
+              <TodoDescriptionCard
+                description={todo.description}
+                completed={todo.completed}
+                editing={descriptionEditing}
+                onEditingChange={(next) => actions.setDescriptionEditing(next ? todo.id : null)}
+                onSave={(value) => actions.updateTodo(todo.id, { description: value || undefined })}
+              />
+            </div>
+
+            {isExpanded && (
+              // The guide line sits at the parent circle's centre (leading cluster
+              // right edge 34 + gap 10 + half of the 28px toggle = 58), so the
+              // branch visually hangs off the box it belongs to.
+              <div className="todo-subtask-list ml-[58px] mt-0.5 mb-1 space-y-0.5 border-l border-border/60 pl-3">
+                {subtasks.map((subtask) => (
+                  <div
+                    key={subtask.id}
+                    data-subtask-row-id={subtask.id}
+                    className="group/sub flex items-center gap-2 rounded-lg py-1.5 pr-2 transition-colors hover:bg-bg-hover/60"
+                  >
+                    {/* Subtasks are a different rank of the same thing: the round
+                        toggle belongs to the parent item, a square one to a child. */}
+                    <button
+                      type="button"
+                      onClick={() => actions.toggleTodo(subtask.id)}
+                      className={`flex h-5 w-5 flex-shrink-0 cursor-pointer items-center justify-center rounded
+                        transition-colors hover:bg-accent-light ${subtask.completed ? "todo-check-done" : ""}`}
+                      aria-label={t(lang, "subtask")}
+                    >
+                      <span
+                        className={`flex h-3 w-3 items-center justify-center rounded-[3px] border transition-colors ${
+                          subtask.completed
+                            ? "border-success bg-success text-on-success"
+                            : "border-text-muted/70 bg-transparent"
+                        }`}
+                      >
+                        {subtask.completed && <Check size={9} strokeWidth={3.5} />}
+                      </span>
+                    </button>
+
+                    {editingId === subtask.id ? (
+                      <input
+                        ref={editInputRef}
+                        type="text"
+                        value={editingTitle}
+                        placeholder={t(lang, "addSubtask")}
+                        onChange={(e) => actions.setEditingTitle(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") actions.confirmEdit();
+                          if (e.key === "Escape") actions.cancelEdit();
+                        }}
+                        onBlur={() => actions.confirmEdit()}
+                        className="flex-1 rounded border border-accent bg-bg-primary px-1 py-0.5 text-[13px]
+                          text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-1 focus:ring-accent"
+                      />
+                    ) : (
+                      <span
+                        onClick={() => actions.startEditing(subtask.id, subtask.title)}
+                        className={`flex-1 cursor-text rounded px-1 py-0.5 text-[13px] transition-colors hover:bg-bg-hover
+                          text-text-secondary ${subtask.completed ? "line-through" : ""}`}
+                        title={subtask.title}
+                      >
+                        {subtask.title || t(lang, "subtask")}
+                      </span>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => actions.deleteTodo(subtask.id)}
+                      className="h-6 w-6 flex-shrink-0 flex items-center justify-center rounded-full text-text-muted
+                        transition-all hover:bg-bg-hover hover:text-danger cursor-pointer"
+                      title={t(lang, "deleteSubtask")}
+                      aria-label={t(lang, "deleteSubtask")}
+                    >
+                      <X size={12} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+            </div>
+  );
+});
+
+interface TodoCalendarActions {
+  moveCalendar: (motion: "next" | "prev") => void;
+  showCalendarView: (view: CalendarView, motion: CalendarMotion) => void;
+  setCalendarMonth: (next: Date) => void;
+  updateTodo: (todoId: string, updates: Partial<Todo>) => void;
+  closeCalendar: () => void;
+}
+
+interface TodoCalendarPopoverProps {
+  todo: Todo;
+  todayInputValue: string;
+  lang: "zh" | "en";
+  month: Date;
+  view: CalendarView;
+  motion: CalendarMotion;
+  position: { top: number; left: number };
+  calendarRef: React.RefObject<HTMLDivElement | null>;
+  actions: TodoCalendarActions;
+}
+
+/** The one open due-date popover (portal to body); memoized so navigating it
+ *  never touches the task rows. */
+const TodoCalendarPopover = memo(function TodoCalendarPopover({
+  todo,
+  todayInputValue,
+  lang,
+  month,
+  view,
+  motion,
+  position,
+  calendarRef,
+  actions,
+}: TodoCalendarPopoverProps) {
+  const selectedDueDate = parseDateInputValue(todo.dueDate);
+  return createPortal(
+<div
+                    ref={calendarRef}
+                    className="todo-popover fixed z-50 max-h-[calc(100vh-24px)] w-[248px] overflow-y-auto rounded-xl border border-border bg-bg-primary p-3
+                      text-text-primary shadow-lg shadow-black/10"
+                    style={{ top: position.top, left: position.left }}
+                  >
+                    <div className="flex items-center justify-between mb-3">
+                      <button
+                        type="button"
+                        onClick={() => actions.moveCalendar("prev")}
+                        className="h-7 w-7 rounded-md flex items-center justify-center text-text-muted
+                          hover:bg-bg-hover hover:text-text-primary transition-colors cursor-pointer"
+                      >
+                        <ChevronLeft size={15} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (view === "day") actions.showCalendarView("month", "zoomOut");
+                          if (view === "month") actions.showCalendarView("year", "zoomOut");
+                        }}
+                        className="min-w-28 rounded-md px-2 py-1 text-sm font-medium text-text-primary
+                          transition-colors hover:bg-bg-hover cursor-pointer"
+                      >
+                        {view === "day"
+                          ? new Intl.DateTimeFormat(lang === "zh" ? "zh-CN" : "en-US", {
+                              year: "numeric",
+                              month: "long",
+                            }).format(month)
+                          : view === "month"
+                            ? month.getFullYear()
+                            : `${getYearRange(month)[0]} - ${getYearRange(month)[11]}`}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => actions.moveCalendar("next")}
+                        className="h-7 w-7 rounded-md flex items-center justify-center text-text-muted
+                          hover:bg-bg-hover hover:text-text-primary transition-colors cursor-pointer"
+                      >
+                        <ChevronRight size={15} />
+                      </button>
+                    </div>
+                    <div
+                      key={`${view}-${month.getFullYear()}-${month.getMonth()}`}
+                      className={`calendar-motion calendar-motion-${motion}`}
+                    >
+                    {view === "day" && (
+                      <>
+                        <div className="grid grid-cols-7 gap-1 mb-1">
+                          {(lang === "zh" ? ["一", "二", "三", "四", "五", "六", "日"] : ["M", "T", "W", "T", "F", "S", "S"]).map((day, dayIndex) => (
+                            <div key={`${day}-${dayIndex}`} className="h-6 flex items-center justify-center text-[11px] text-text-muted">
+                              {day}
+                            </div>
+                          ))}
+                        </div>
+                        <div className="grid grid-cols-7 gap-1">
+                          {getCalendarDays(month).map((day) => {
+                            const isSelected = day.value === todo.dueDate;
+                            const isToday = day.value === todayInputValue;
+                            return (
+                              <button
+                                type="button"
+                                key={day.value}
+                                onClick={() => {
+                                  actions.updateTodo(todo.id, { dueDate: day.value });
+                                  actions.closeCalendar();
+                                }}
+                                className={`h-7 rounded-md text-xs transition-colors cursor-pointer
+                                  ${isSelected
+                                    ? "bg-accent text-on-accent"
+                                    : isToday
+                                      ? "bg-accent-light text-accent-text"
+                                      : day.isCurrentMonth
+                                        ? "text-text-primary hover:bg-bg-hover"
+                                        : "text-text-muted/45 hover:bg-bg-hover"}`}
+                              >
+                                {day.date.getDate()}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </>
+                    )}
+                    {view === "month" && (
+                      <div className="grid grid-cols-3 gap-2">
+                        {Array.from({ length: 12 }, (_, monthIndex) => {
+                          const isSelectedMonth = selectedDueDate?.getFullYear() === month.getFullYear()
+                            && selectedDueDate?.getMonth() === monthIndex;
+                          const isCurrentMonth = new Date().getFullYear() === month.getFullYear()
+                            && new Date().getMonth() === monthIndex;
+
+                          return (
+                            <button
+                              type="button"
+                              key={monthIndex}
+                              onClick={() => {
+                                actions.setCalendarMonth(new Date(month.getFullYear(), monthIndex, 1));
+                                actions.showCalendarView("day", "zoomIn");
+                              }}
+                              className={`h-9 rounded-md text-xs transition-colors cursor-pointer
+                                ${isSelectedMonth
+                                  ? "bg-accent text-on-accent"
+                                  : isCurrentMonth
+                                    ? "bg-accent-light text-accent-text"
+                                    : "text-text-primary hover:bg-bg-hover"}`}
+                            >
+                              {new Intl.DateTimeFormat(lang === "zh" ? "zh-CN" : "en-US", { month: "short" }).format(new Date(month.getFullYear(), monthIndex, 1))}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                    {view === "year" && (
+                      <div className="grid grid-cols-3 gap-2">
+                        {getYearRange(month).map((year) => {
+                          const isSelectedYear = selectedDueDate?.getFullYear() === year;
+                          const isCurrentYear = new Date().getFullYear() === year;
+
+                          return (
+                            <button
+                              type="button"
+                              key={year}
+                              onClick={() => {
+                                actions.setCalendarMonth(new Date(year, month.getMonth(), 1));
+                                actions.showCalendarView("month", "zoomIn");
+                              }}
+                              className={`h-9 rounded-md text-xs transition-colors cursor-pointer
+                                ${isSelectedYear
+                                  ? "bg-accent text-on-accent"
+                                  : isCurrentYear
+                                    ? "bg-accent-light text-accent-text"
+                                    : "text-text-primary hover:bg-bg-hover"}`}
+                            >
+                              {year}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                    </div>
+                    {/* Clearing moved in here when the row-level × left: the
+                        date cell is a fixed 84px slot, and a second button
+                        inside it would have widened every row again. */}
+                    {todo.dueDate && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          actions.updateTodo(todo.id, { dueDate: undefined });
+                          actions.closeCalendar();
+                        }}
+                        className="mt-2 flex w-full items-center justify-center gap-1 rounded-md border border-border/60 py-1
+                          text-[11px] text-text-muted transition-colors hover:border-danger/40 hover:bg-danger/10 hover:text-danger"
+                      >
+                        <X size={11} />
+                        {t(lang, "clearDueDate")}
+                      </button>
+                    )}
+                  </div>,
+    document.body,
+  );
+});
+
+const NO_SUBTASKS: Todo[] = [];
+
 const TodoView: React.FC = () => {
   // Filters are owned by TodoStrip now; this view only reads them.
-  const { todos, activeListId, filter, priorityFilter, addSubtask, toggleExpanded, toggleTodo, deleteTodo, updateTodo, togglePinned, reorderTodos } = useTodoStore();
+  const todos = useTodoStore((s) => s.todos);
+  const activeListId = useTodoStore((s) => s.activeListId);
+  const filter = useTodoStore((s) => s.filter);
+  const priorityFilter = useTodoStore((s) => s.priorityFilter);
+  const addSubtask = useTodoStore((s) => s.addSubtask);
+  const toggleExpanded = useTodoStore((s) => s.toggleExpanded);
+  const toggleTodo = useTodoStore((s) => s.toggleTodo);
+  const deleteTodo = useTodoStore((s) => s.deleteTodo);
+  const updateTodo = useTodoStore((s) => s.updateTodo);
+  const togglePinned = useTodoStore((s) => s.togglePinned);
+  const reorderTodos = useTodoStore((s) => s.reorderTodos);
   const lang = useSettingsStore((s) => s.lang);
-  const listTodos = todos.filter((todo) => todo.listId === activeListId);
-  const topLevelTodos = listTodos.filter((todo) => !todo.parentId);
-  const subtasksByParent = new Map<string, Todo[]>();
-  listTodos.forEach((todo) => {
-    if (!todo.parentId) return;
-    const siblings = subtasksByParent.get(todo.parentId);
-    if (siblings) siblings.push(todo);
-    else subtasksByParent.set(todo.parentId, [todo]);
-  });
+  const { topLevelTodos, subtasksByParent } = useMemo(() => {
+    const listTodos = todos.filter((todo) => todo.listId === activeListId);
+    const topLevel = listTodos.filter((todo) => !todo.parentId);
+    const byParent = new Map<string, Todo[]>();
+    listTodos.forEach((todo) => {
+      if (!todo.parentId) return;
+      const siblings = byParent.get(todo.parentId);
+      if (siblings) siblings.push(todo);
+      else byParent.set(todo.parentId, [todo]);
+    });
+    return { topLevelTodos: topLevel, subtasksByParent: byParent };
+  }, [todos, activeListId]);
   const [deleteConfirmTodo, setDeleteConfirmTodo] = useState<Todo | null>(null);
   /** Task whose description is open in the editor; one at a time. */
   const [descriptionEditorId, setDescriptionEditorId] = useState<string | null>(null);
@@ -122,7 +712,6 @@ const TodoView: React.FC = () => {
   // 内联编辑标题状态
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingTitle, setEditingTitle] = useState("");
-  const editInputRef = useRef<HTMLInputElement>(null);
   const [openCalendarTodoId, setOpenCalendarTodoId] = useState<string | null>(null);
   const [calendarMonth, setCalendarMonth] = useState(() => getMonthStart());
   const [calendarView, setCalendarView] = useState<CalendarView>("day");
@@ -267,13 +856,6 @@ const TodoView: React.FC = () => {
     document.addEventListener("mousemove", onMove);
     document.addEventListener("mouseup", onUp);
   };
-
-  useEffect(() => {
-    if (editingId && editInputRef.current) {
-      editInputRef.current.focus();
-      editInputRef.current.select();
-    }
-  }, [editingId]);
 
   useEffect(() => {
     setEditingId(null);
@@ -451,6 +1033,71 @@ const TodoView: React.FC = () => {
 
   const todayInputValue = getTodayInputValue();
 
+  // The open due-date popover's anchor todo; gone if the task disappeared.
+  const openCalendarTodo = openCalendarTodoId
+    ? todos.find((todo) => todo.id === openCalendarTodoId)
+    : undefined;
+
+  // Memoized rows take one stable actions object; every method forwards to the
+  // latest handlers through a ref so skipped renders never act on old closures.
+  const latestTaskHandlersRef = useRef({
+    toggleExpanded,
+    toggleTodo,
+    deleteTodo,
+    updateTodo,
+    togglePinned,
+    handleDragStart,
+    startEditing,
+    confirmEdit,
+    cancelEdit,
+    handleAddSubtask,
+    cyclePriority,
+    toggleCalendar,
+  });
+  latestTaskHandlersRef.current = {
+    toggleExpanded,
+    toggleTodo,
+    deleteTodo,
+    updateTodo,
+    togglePinned,
+    handleDragStart,
+    startEditing,
+    confirmEdit,
+    cancelEdit,
+    handleAddSubtask,
+    cyclePriority,
+    toggleCalendar,
+  };
+  const taskActions = useMemo<TodoTaskActions>(() => ({
+    toggleExpanded: (id) => latestTaskHandlersRef.current.toggleExpanded(id),
+    toggleTodo: (id) => latestTaskHandlersRef.current.toggleTodo(id),
+    deleteTodo: (id) => latestTaskHandlersRef.current.deleteTodo(id),
+    updateTodo: (id, updates) => latestTaskHandlersRef.current.updateTodo(id, updates),
+    togglePinned: (id) => latestTaskHandlersRef.current.togglePinned(id),
+    dragStart: (event, index) => latestTaskHandlersRef.current.handleDragStart(event, index),
+    startEditing: (id, title) => latestTaskHandlersRef.current.startEditing(id, title),
+    setEditingTitle: (title) => setEditingTitle(title),
+    confirmEdit: () => latestTaskHandlersRef.current.confirmEdit(),
+    cancelEdit: () => latestTaskHandlersRef.current.cancelEdit(),
+    addSubtask: (parentId) => latestTaskHandlersRef.current.handleAddSubtask(parentId),
+    cyclePriority: (id, current) => latestTaskHandlersRef.current.cyclePriority(id, current),
+    toggleCalendar: (todoId, dueDate, element) =>
+      latestTaskHandlersRef.current.toggleCalendar(todoId, dueDate, element),
+    requestDelete: (todo) => setDeleteConfirmTodo(todo),
+    setDescriptionEditing: (todoId) => setDescriptionEditorId(todoId),
+  }), []);
+  const moveCalendarRef = useRef(moveCalendar);
+  moveCalendarRef.current = moveCalendar;
+  const showCalendarViewRef = useRef(showCalendarView);
+  showCalendarViewRef.current = showCalendarView;
+  const calendarActions = useMemo<TodoCalendarActions>(() => ({
+    moveCalendar: (motion) => moveCalendarRef.current(motion),
+    showCalendarView: (view, motion) => showCalendarViewRef.current(view, motion),
+    setCalendarMonth: (next) => setCalendarMonth(next),
+    updateTodo: (todoId, updates) => updateTodo(todoId, updates),
+    closeCalendar: () => setOpenCalendarTodoId(null),
+  }), []);
+
   return (
     <div className="todo-surface flex h-full min-h-0 flex-1 flex-col overflow-hidden">
       <TodoStrip />
@@ -466,476 +1113,25 @@ const TodoView: React.FC = () => {
           {filteredTodos.map((todo, index) => {
             const isDragging = dragIndex === index;
             const isDragOver = dragOverIndex === index && dragIndex !== index;
-            const isOverdue = Boolean(todo.dueDate && todo.dueDate < todayInputValue && !todo.completed);
-            const selectedDueDate = parseDateInputValue(todo.dueDate);
-            const subtasks = subtasksByParent.get(todo.id) ?? [];
-            const hasSubtasks = subtasks.length > 0;
-            const doneSubtasks = subtasks.filter((subtask) => subtask.completed).length;
-            const isExpanded = hasSubtasks && Boolean(todo.expanded);
+            const subtasks = subtasksByParent.get(todo.id) ?? NO_SUBTASKS;
+            const groupEditing = editingId === todo.id || subtasks.some((subtask) => subtask.id === editingId);
             return (
-            <div key={todo.id} className="todo-task-group border-b border-border/55 last:border-b-0">
-            <div
-              data-todo-row-id={todo.id}
-              className={`todo-task-row group relative flex items-center gap-2.5 rounded-lg px-2.5 py-2
-                ${isDragging ? "opacity-30" : "hover:bg-bg-hover"}
-                ${isDragOver ? "bg-accent-light/35" : ""}`}
-            >
-              {isDragOver && dragOverPosition && (
-                <span
-                  aria-hidden="true"
-                  className={`drag-insertion-line drag-insertion-line--${dragOverPosition}`}
-                />
-              )}
-              {/* 把手与展开位合成一个「行前导」簇：簇内不留间距，簇右边缘再内收
-                  6px，把把手到勾选框的间距从 40.5px 收到 24.5px。簇外的行间距
-                  gap-2.5 保持不变，右侧按钮组因此不受影响。
-                  改这两个值时必须同步下面描述容器 ml-[58px] 与子任务竖线 ml-[58px]
-                  的算式：10 + 14 + 0 + 16 - 6 = 34（簇 margin box 右缘）。 */}
-              <div className="flex flex-shrink-0 items-center gap-0 -mr-1.5">
-                {!todo.pinned && (
-                  <GripVertical
-                    size={14}
-                    className="flex-shrink-0 cursor-grab select-none text-text-muted opacity-30 transition-opacity group-hover:opacity-100 active:cursor-grabbing"
-                    onMouseDown={(e) => handleDragStart(e, index)}
-                  />
-                )}
-                {todo.pinned && <Pin size={14} className="flex-shrink-0 text-accent-text" />}
-                {/* 固定宽度的展开位，保证有无子待办时勾选框都对齐 */}
-                <div className="flex w-4 flex-shrink-0 items-center justify-center">
-                  {hasSubtasks && (
-                    <button
-                      type="button"
-                      onClick={() => toggleExpanded(todo.id)}
-                      className="flex h-4 w-4 cursor-pointer items-center justify-center rounded text-text-muted
-                        transition-colors hover:bg-bg-hover hover:text-text-primary"
-                      title={isExpanded ? t(lang, "collapseSubtasks") : t(lang, "expandSubtasks")}
-                      aria-expanded={isExpanded}
-                      aria-label={isExpanded ? t(lang, "collapseSubtasks") : t(lang, "expandSubtasks")}
-                    >
-                      <ChevronRight
-                        size={13}
-                        className={`transition-transform duration-150 ${isExpanded ? "rotate-90" : ""}`}
-                      />
-                    </button>
-                  )}
-                </div>
-              </div>
-              <button
-                onClick={() => toggleTodo(todo.id)}
-                className={`flex h-7 w-7 flex-shrink-0 cursor-pointer items-center justify-center rounded-full hover:bg-accent-light ${todo.completed ? "todo-check-done" : ""}`}
-              >
-                {todo.completed ? (
-                  <CheckCircle2 size={19} className="text-success" />
-                ) : (
-                  <Circle size={19} className="text-text-muted hover:text-accent-text transition-colors" />
-                )}
-              </button>
-
-              {/* 内联编辑标题：点击原地变输入框 */}
-              {editingId === todo.id ? (
-                <input
-                  ref={editInputRef}
-                  type="text"
-                  value={editingTitle}
-                  onChange={(e) => setEditingTitle(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") confirmEdit();
-                    if (e.key === "Escape") cancelEdit();
-                  }}
-                  onBlur={confirmEdit}
-                  className="flex-1 text-sm px-1 py-0.5 rounded border border-accent bg-bg-primary
-                    text-text-primary focus:outline-none focus:ring-1 focus:ring-accent"
-                />
-              ) : (
-                <span
-                  onClick={() => startEditing(todo.id, todo.title)}
-                  className={`min-w-0 flex-1 cursor-text truncate rounded px-1 py-0.5 text-sm transition-colors hover:bg-bg-hover
-                    ${todo.completed ? "text-text-secondary line-through" : "text-text-primary"}`}
-                  title={todo.title}
-                >
-                  {todo.title}
-                </span>
-              )}
-
-              {/* Subtask progress. It used to be a pill wedged between the title
-                  and the date, which meant it floated wherever the title happened
-                  to end and moved from row to row. A fixed 34px slot, right
-                  aligned against the date column, puts every counter in the same
-                  place and lets the number itself be plain - a pill out there in
-                  the middle of the row read as a button nobody could press. */}
-              <span className="flex w-[34px] flex-shrink-0 justify-end">
-                {hasSubtasks && (
-                  <span
-                    className="text-[11px] leading-none tabular-nums text-text-secondary"
-                    title={`${doneSubtasks}/${subtasks.length} ${t(lang, "subtask")}`}
-                    aria-label={`${doneSubtasks}/${subtasks.length} ${t(lang, "subtask")}`}
-                  >
-                    {doneSubtasks}/{subtasks.length}
-                  </span>
-                )}
-              </span>
-
-              {/* Fixed-width date slot, sitting to the left of the icon cluster.
-                  The slot is always 96px - wide enough for the longest string the
-                  formatter can produce ("2025/10/28") - whether or not a date
-                  exists: with a shrink-to-fit chip, every row that had a
-                  deadline pushed the actions sideways and the right edge went
-                  ragged. Left-aligned, not right: the formatter drops the year
-                  for dates in the current year, so right-aligning would slide
-                  "10/28" and "2025/10/28" to different starting points inside the
-                  same column. */}
-              <div className="flex w-[96px] flex-shrink-0 items-center justify-start gap-1">
-                {todo.dueDate ? (
-                  <button
-                    type="button"
-                    onClick={(e) => toggleCalendar(todo.id, todo.dueDate, e.currentTarget)}
-                    className={`flex h-6 cursor-pointer items-center gap-1 rounded-md px-1.5 text-xs tabular-nums transition-colors
-                      ${isOverdue ? "text-danger hover:bg-danger/10" : "text-text-secondary hover:bg-bg-hover"}`}
-                    title={t(lang, "dueDate")}
-                    aria-expanded={openCalendarTodoId === todo.id}
-                    aria-label={t(lang, "dueDate")}
-                  >
-                    <CalendarDays size={12} className="flex-shrink-0" />
-                    <span className="whitespace-nowrap leading-none">
-                      {formatDateInputValue(todo.dueDate, lang)}
-                    </span>
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={(e) => toggleCalendar(todo.id, todo.dueDate, e.currentTarget)}
-                    className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-md text-text-muted
-                      transition-all hover:bg-bg-hover hover:text-accent-text"
-                    title={t(lang, "noDueDate")}
-                    aria-expanded={openCalendarTodoId === todo.id}
-                    aria-label={t(lang, "dueDate")}
-                  >
-                    <CalendarDays size={12} />
-                  </button>
-                )}
-                {openCalendarTodoId === todo.id && createPortal(
-                  <div
-                    ref={calendarRef}
-                    className="todo-popover fixed z-50 max-h-[calc(100vh-24px)] w-[248px] overflow-y-auto rounded-xl border border-border bg-bg-primary p-3
-                      text-text-primary shadow-lg shadow-black/10"
-                    style={{ top: calendarPosition.top, left: calendarPosition.left }}
-                  >
-                    <div className="flex items-center justify-between mb-3">
-                      <button
-                        type="button"
-                        onClick={() => moveCalendar("prev")}
-                        className="h-7 w-7 rounded-md flex items-center justify-center text-text-muted
-                          hover:bg-bg-hover hover:text-text-primary transition-colors cursor-pointer"
-                      >
-                        <ChevronLeft size={15} />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (calendarView === "day") showCalendarView("month", "zoomOut");
-                          if (calendarView === "month") showCalendarView("year", "zoomOut");
-                        }}
-                        className="min-w-28 rounded-md px-2 py-1 text-sm font-medium text-text-primary
-                          transition-colors hover:bg-bg-hover cursor-pointer"
-                      >
-                        {calendarView === "day"
-                          ? new Intl.DateTimeFormat(lang === "zh" ? "zh-CN" : "en-US", {
-                              year: "numeric",
-                              month: "long",
-                            }).format(calendarMonth)
-                          : calendarView === "month"
-                            ? calendarMonth.getFullYear()
-                            : `${getYearRange(calendarMonth)[0]} - ${getYearRange(calendarMonth)[11]}`}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => moveCalendar("next")}
-                        className="h-7 w-7 rounded-md flex items-center justify-center text-text-muted
-                          hover:bg-bg-hover hover:text-text-primary transition-colors cursor-pointer"
-                      >
-                        <ChevronRight size={15} />
-                      </button>
-                    </div>
-                    <div
-                      key={`${calendarView}-${calendarMonth.getFullYear()}-${calendarMonth.getMonth()}`}
-                      className={`calendar-motion calendar-motion-${calendarMotion}`}
-                    >
-                    {calendarView === "day" && (
-                      <>
-                        <div className="grid grid-cols-7 gap-1 mb-1">
-                          {(lang === "zh" ? ["一", "二", "三", "四", "五", "六", "日"] : ["M", "T", "W", "T", "F", "S", "S"]).map((day, dayIndex) => (
-                            <div key={`${day}-${dayIndex}`} className="h-6 flex items-center justify-center text-[11px] text-text-muted">
-                              {day}
-                            </div>
-                          ))}
-                        </div>
-                        <div className="grid grid-cols-7 gap-1">
-                          {getCalendarDays(calendarMonth).map((day) => {
-                            const isSelected = day.value === todo.dueDate;
-                            const isToday = day.value === todayInputValue;
-                            return (
-                              <button
-                                type="button"
-                                key={day.value}
-                                onClick={() => {
-                                  updateTodo(todo.id, { dueDate: day.value });
-                                  setOpenCalendarTodoId(null);
-                                }}
-                                className={`h-7 rounded-md text-xs transition-colors cursor-pointer
-                                  ${isSelected
-                                    ? "bg-accent text-on-accent"
-                                    : isToday
-                                      ? "bg-accent-light text-accent-text"
-                                      : day.isCurrentMonth
-                                        ? "text-text-primary hover:bg-bg-hover"
-                                        : "text-text-muted/45 hover:bg-bg-hover"}`}
-                              >
-                                {day.date.getDate()}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </>
-                    )}
-                    {calendarView === "month" && (
-                      <div className="grid grid-cols-3 gap-2">
-                        {Array.from({ length: 12 }, (_, monthIndex) => {
-                          const isSelectedMonth = selectedDueDate?.getFullYear() === calendarMonth.getFullYear()
-                            && selectedDueDate?.getMonth() === monthIndex;
-                          const isCurrentMonth = new Date().getFullYear() === calendarMonth.getFullYear()
-                            && new Date().getMonth() === monthIndex;
-
-                          return (
-                            <button
-                              type="button"
-                              key={monthIndex}
-                              onClick={() => {
-                                setCalendarMonth(new Date(calendarMonth.getFullYear(), monthIndex, 1));
-                                showCalendarView("day", "zoomIn");
-                              }}
-                              className={`h-9 rounded-md text-xs transition-colors cursor-pointer
-                                ${isSelectedMonth
-                                  ? "bg-accent text-on-accent"
-                                  : isCurrentMonth
-                                    ? "bg-accent-light text-accent-text"
-                                    : "text-text-primary hover:bg-bg-hover"}`}
-                            >
-                              {new Intl.DateTimeFormat(lang === "zh" ? "zh-CN" : "en-US", { month: "short" }).format(new Date(calendarMonth.getFullYear(), monthIndex, 1))}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    )}
-                    {calendarView === "year" && (
-                      <div className="grid grid-cols-3 gap-2">
-                        {getYearRange(calendarMonth).map((year) => {
-                          const isSelectedYear = selectedDueDate?.getFullYear() === year;
-                          const isCurrentYear = new Date().getFullYear() === year;
-
-                          return (
-                            <button
-                              type="button"
-                              key={year}
-                              onClick={() => {
-                                setCalendarMonth(new Date(year, calendarMonth.getMonth(), 1));
-                                showCalendarView("month", "zoomIn");
-                              }}
-                              className={`h-9 rounded-md text-xs transition-colors cursor-pointer
-                                ${isSelectedYear
-                                  ? "bg-accent text-on-accent"
-                                  : isCurrentYear
-                                    ? "bg-accent-light text-accent-text"
-                                    : "text-text-primary hover:bg-bg-hover"}`}
-                            >
-                              {year}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    )}
-                    </div>
-                    {/* Clearing moved in here when the row-level × left: the
-                        date cell is a fixed 84px slot, and a second button
-                        inside it would have widened every row again. */}
-                    {todo.dueDate && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          updateTodo(todo.id, { dueDate: undefined });
-                          setOpenCalendarTodoId(null);
-                        }}
-                        className="mt-2 flex w-full items-center justify-center gap-1 rounded-md border border-border/60 py-1
-                          text-[11px] text-text-muted transition-colors hover:border-danger/40 hover:bg-danger/10 hover:text-danger"
-                      >
-                        <X size={11} />
-                        {t(lang, "clearDueDate")}
-                      </button>
-                    )}
-                  </div>,
-                  document.body,
-                )}
-              </div>
-
-              {/* The icon cluster follows the date slot, so its left edge is a
-                  fixed distance from the row's end on every row. */}
-              <div className="flex flex-shrink-0 items-center gap-0.5">
-                <button
-                  type="button"
-                  onClick={() => setDescriptionEditorId(todo.id)}
-                  className={`flex h-6 w-6 cursor-pointer items-center justify-center rounded-full transition-all
-                    ${Boolean(todo.description?.trim())
-                      ? "text-accent-text hover:bg-accent-light"
-                      : "text-text-muted hover:bg-bg-hover hover:text-accent-text"}`}
-                  title={Boolean(todo.description?.trim()) ? t(lang, "editTodoDescription") : t(lang, "addTodoDescription")}
-                  aria-label={Boolean(todo.description?.trim()) ? t(lang, "editTodoDescription") : t(lang, "addTodoDescription")}
-                >
-                  <AlignLeft size={12} />
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => handleAddSubtask(todo.id)}
-                  className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-text-muted
-                    transition-all hover:bg-bg-hover hover:text-accent-text"
-                  title={t(lang, "addSubtask")}
-                  aria-label={t(lang, "addSubtask")}
-                >
-                  <ListPlus size={12} />
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => togglePinned(todo.id)}
-                  className={`flex h-6 w-6 cursor-pointer items-center justify-center rounded-full transition-all
-                    ${todo.pinned
-                      ? "text-accent-text bg-accent-light"
-                      : "text-text-muted hover:bg-bg-hover hover:text-accent-text"}`}
-                  title={todo.pinned ? t(lang, "unpinTodo") : t(lang, "pinTodo")}
-                  aria-label={todo.pinned ? t(lang, "unpinTodo") : t(lang, "pinTodo")}
-                >
-                  {todo.pinned ? <PinOff size={12} /> : <Pin size={12} />}
-                </button>
-              </div>
-
-              {/* 点击优先级旗直接循环切换。颜色走 token（低=中性、中=warning、高=danger），
-                  在深色主题下不会再出现 `bg-*-100` 那种亮块。 */}
-              <button
-                type="button"
-                onClick={() => cyclePriority(todo.id, todo.priority)}
-                className={`flex h-6 w-6 flex-shrink-0 cursor-pointer items-center justify-center rounded-md
-                  transition-colors hover:bg-bg-hover ${priorityTone[todo.priority]}`}
-                title={t(lang, todo.priority === "low" ? "low" : todo.priority === "medium" ? "medium" : "high")}
-                aria-label={t(lang, todo.priority === "low" ? "low" : todo.priority === "medium" ? "medium" : "high")}
-              >
-                <Flag
-                  size={12}
-                  className={todo.priority === "low" ? "opacity-45" : ""}
-                  fill={todo.priority === "high" ? "currentColor" : "none"}
-                />
-              </button>
-
-              <button
-                onClick={() => {
-                  if (todo.pinned) return;
-                  setDeleteConfirmTodo(todo);
-                }}
-                disabled={todo.pinned}
-                className={`transition-all
-                  ${todo.pinned
-                    ? "text-text-muted/35 cursor-not-allowed"
-                    : "text-text-muted hover:text-danger cursor-pointer"}`}
-                title={t(lang, "deleteTodo")}
-                aria-disabled={todo.pinned}
-              >
-                <Trash2 size={14} />
-              </button>
-            </div>
-
-            {/* The body of the task hangs off the same rail as the subtasks
-                (58px = the toggle's centre), so description and children read as
-                two faces of one task instead of a card parked under a row. */}
-            <div className="ml-[58px] mr-2 pb-0.5">
-              <TodoDescriptionCard
-                description={todo.description}
-                completed={todo.completed}
-                editing={descriptionEditorId === todo.id}
-                onEditingChange={(next) => setDescriptionEditorId(next ? todo.id : null)}
-                onSave={(value) => updateTodo(todo.id, { description: value || undefined })}
+              <TodoTaskGroup
+                key={todo.id}
+                todo={todo}
+                subtasks={subtasks}
+                index={index}
+                isDragging={isDragging}
+                isDragOver={isDragOver}
+                dragPosition={isDragOver ? dragOverPosition : null}
+                todayInputValue={todayInputValue}
+                lang={lang}
+                editingId={groupEditing ? editingId : null}
+                editingTitle={groupEditing ? editingTitle : ""}
+                calendarOpen={openCalendarTodoId === todo.id}
+                descriptionEditing={descriptionEditorId === todo.id}
+                actions={taskActions}
               />
-            </div>
-
-            {isExpanded && (
-              // The guide line sits at the parent circle's centre (leading cluster
-              // right edge 34 + gap 10 + half of the 28px toggle = 58), so the
-              // branch visually hangs off the box it belongs to.
-              <div className="todo-subtask-list ml-[58px] mt-0.5 mb-1 space-y-0.5 border-l border-border/60 pl-3">
-                {subtasks.map((subtask) => (
-                  <div
-                    key={subtask.id}
-                    data-subtask-row-id={subtask.id}
-                    className="group/sub flex items-center gap-2 rounded-lg py-1.5 pr-2 transition-colors hover:bg-bg-hover/60"
-                  >
-                    {/* Subtasks are a different rank of the same thing: the round
-                        toggle belongs to the parent item, a square one to a child. */}
-                    <button
-                      type="button"
-                      onClick={() => toggleTodo(subtask.id)}
-                      className={`flex h-5 w-5 flex-shrink-0 cursor-pointer items-center justify-center rounded
-                        transition-colors hover:bg-accent-light ${subtask.completed ? "todo-check-done" : ""}`}
-                      aria-label={t(lang, "subtask")}
-                    >
-                      <span
-                        className={`flex h-3 w-3 items-center justify-center rounded-[3px] border transition-colors ${
-                          subtask.completed
-                            ? "border-success bg-success text-on-success"
-                            : "border-text-muted/70 bg-transparent"
-                        }`}
-                      >
-                        {subtask.completed && <Check size={9} strokeWidth={3.5} />}
-                      </span>
-                    </button>
-
-                    {editingId === subtask.id ? (
-                      <input
-                        ref={editInputRef}
-                        type="text"
-                        value={editingTitle}
-                        placeholder={t(lang, "addSubtask")}
-                        onChange={(e) => setEditingTitle(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter") confirmEdit();
-                          if (e.key === "Escape") cancelEdit();
-                        }}
-                        onBlur={confirmEdit}
-                        className="flex-1 rounded border border-accent bg-bg-primary px-1 py-0.5 text-[13px]
-                          text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-1 focus:ring-accent"
-                      />
-                    ) : (
-                      <span
-                        onClick={() => startEditing(subtask.id, subtask.title)}
-                        className={`flex-1 cursor-text rounded px-1 py-0.5 text-[13px] transition-colors hover:bg-bg-hover
-                          text-text-secondary ${subtask.completed ? "line-through" : ""}`}
-                        title={subtask.title}
-                      >
-                        {subtask.title || t(lang, "subtask")}
-                      </span>
-                    )}
-
-                    <button
-                      type="button"
-                      onClick={() => deleteTodo(subtask.id)}
-                      className="h-6 w-6 flex-shrink-0 flex items-center justify-center rounded-full text-text-muted
-                        transition-all hover:bg-bg-hover hover:text-danger cursor-pointer"
-                      title={t(lang, "deleteSubtask")}
-                      aria-label={t(lang, "deleteSubtask")}
-                    >
-                      <X size={12} />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
-            </div>
             );
           })}
         </div>
@@ -971,6 +1167,20 @@ const TodoView: React.FC = () => {
         )}
         </div>
       </div>
+
+      {openCalendarTodo && (
+        <TodoCalendarPopover
+          todo={openCalendarTodo}
+          todayInputValue={todayInputValue}
+          lang={lang}
+          month={calendarMonth}
+          view={calendarView}
+          motion={calendarMotion}
+          position={calendarPosition}
+          calendarRef={calendarRef}
+          actions={calendarActions}
+        />
+      )}
 
       {deleteConfirmTodo && (
         <ModalShell
