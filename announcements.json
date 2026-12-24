@@ -1,7 +1,34 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-20T08:37:01Z",
+  "generatedAt": "2026-12-24T08:57:44Z",
   "items": [
+    {
+      "id": "2026-12-24-v0-9-10",
+      "kind": "update",
+      "publishedAt": "2026-12-24T08:57:44Z",
+      "startsAt": null,
+      "endsAt": null,
+      "minAppVersion": "0.7.0",
+      "maxAppVersionExclusive": null,
+      "showOnPrerelease": true,
+      "title": {
+        "zh": "v0.9.10：链接本地文件夹，侧栏直接浏览与编辑",
+        "en": "v0.9.10: link local folders, edit notes in the sidebar"
+      },
+      "body": {
+        "zh": "这一版的主角是「链接文件夹」：把任意本地文件夹加进青记，在侧栏以树浏览并直接编辑里面的 Markdown，保存写回原文件；内置笔记的存储、入口与保存链路保持原样。另一个小改动是右侧小青栏启动时默认收起，编辑器首屏占满右侧。\n\n**新增｜链接本地文件夹**\n\n- 侧栏顶部新增位置切换器：默认仍是「内置笔记」，可在「内置笔记」与已链接的文件夹之间切换；切换只改变侧栏浏览的位置，已打开的标签不受影响。\n- 「管理文件夹…」页面集中处理添加、移除与只读开关；添加文件夹只往列表追加并提示，不会自动切换当前视图，也不会打断正在看的标签；同一路径重复添加不会多出一项。\n- 文件夹在侧栏按树展示：目录在前，默认只显示笔记（`.md` / `.markdown` / `.txt`），可切到「全部文件」；隐藏项与 `node_modules`、`__pycache__` 等依赖目录不出现，子目录按需加载，空目录、无笔记与离线各有提示。\n- 打开即可直接编辑，停止输入约 1.5 秒自动保存，`Ctrl+S` 或保存按钮立即写回；写回原文件时保留原编码（UTF-8 / UTF-8 BOM / GB18030）与换行（LF / CRLF）；混用换行的文件拒绝写入并说明原因。\n- 每个文件夹可单独打开「只读」开关，开启后其中文档只能查看，对已经打开的文件立即生效。\n- 每次写入前比对文件指纹：文件已被其他程序修改时提示冲突并保留你的内容，选择「重新加载磁盘版本」或「用我的版本覆盖」，不会静默覆盖。\n- 文件被重命名、移动或所在目录离线时，会提示缺失或离线并保留标签，可重试或关闭；离线文件夹不会自动重建目录。\n- 移除文件夹只移除侧栏入口，不删磁盘文件；有未保存更改时会先确认。应用数据目录及其父目录、子目录与磁盘根目录不允许登记。\n- 外部文档与内置笔记共用标签栏，可混排、拖动排序；重启后恢复上次的位置、打开的标签与筛选偏好。\n\n**改进｜小青侧栏启动时默认收起**\n\n- 启动时右侧小青（AI 助手）侧栏不再自动展开，编辑器首屏占满右侧；需要时从活动栏底部的小青按钮、命令面板或编辑器润色入口打开。\n\n**说明**\n\n- 链接文件夹只在原文件上编辑，不移动、不复制文件；暂不支持在侧栏新建、重命名、移动或删除外部文件，也不支持跨文件夹搜索与图谱；「全部文件」中的非笔记文件点击后提示暂不支持打开。\n- 安装包下载完成后只保存在内存里，重启前退出应用需要重新下载（约 27 MB）。\n- 安装包做签名校验，签名对不上直接拒绝安装。",
+        "en": "This release is headlined by linked folders: add any local folder to Qing Notepad, browse it as a tree in the sidebar and edit its Markdown in place, with saves written back to the original files. Built-in note storage, entry and save path stay exactly as they are. The other small change: the Xiaoqing panel on the right now starts collapsed, giving the editor the full width on launch.\n\n**New | Linked local folders**\n\n- A location switcher now sits at the top of the sidebar: it still defaults to Built-in notes and lets you move between built-in notes and any linked folder; switching only changes what the sidebar browses, and open tabs are left alone.\n- The \"Manage folders…\" page handles adding, removing and the read-only switch in one place; adding a folder only appends to the list and reports back without switching the current view or interrupting open tabs; adding the same path twice does not create a second entry.\n- Folders appear as a tree in the sidebar: directories first, notes only (`.md` / `.markdown` / `.txt`) by default with an \"All files\" toggle; hidden entries and dependency folders such as `node_modules` and `__pycache__` are skipped, subdirectories load on demand, and empty, no-notes and offline states each have their own message.\n- Open a file and it is editable right away; about 1.5 seconds after you stop typing it saves automatically, and `Ctrl+S` or the save button writes immediately. Saves go back to the original file and keep its encoding (UTF-8 / UTF-8 BOM / GB18030) and line endings (LF / CRLF); files with mixed line endings are refused with an explanation.\n- Each folder has its own \"Read only\" switch; once on, its documents can only be viewed, and the change applies immediately to files already open.\n- Before every write the file fingerprint is checked: if another program changed the file you get a conflict notice and your content is kept, with \"Reload from disk\" or \"Overwrite with my version\" to choose from — never a silent overwrite.\n- When a file is renamed, moved or its folder goes offline, you get a missing or offline notice and the tab stays so you can retry or close it; offline folders are never recreated automatically.\n- Removing a folder removes only the sidebar entry and never touches files on disk; unsaved changes trigger a confirmation first. The app data directory, its parent and child directories, and drive roots cannot be registered.\n- External documents and built-in notes share one tab bar, can be mixed and reordered by drag, and the last location, open tabs and filter preference are restored after a restart.\n\n**Improved | Xiaoqing panel collapsed on launch**\n\n- The right-hand Xiaoqing (AI assistant) panel no longer opens on startup, so the editor takes the full right side; open it when needed from the Xiaoqing button at the bottom of the activity bar, the command palette or the editor polish entry.\n\n**Notes**\n\n- Linked folders edit files in place; nothing is moved or copied. Creating, renaming, moving or deleting external files in the sidebar is not supported yet, nor are cross-folder search and the graph; non-note files visible under \"All files\" report that opening them is not supported yet.\n- The installer stays in memory only; quitting before restarting means downloading again (~27 MB).\n- The installer signature is verified; a mismatch aborts the install."
+      },
+      "dismissible": true,
+      "pinned": false,
+      "link": {
+        "url": "https://github.com/PyTs1n9/Qing-Notepad/releases/tag/v0.9.10",
+        "label": {
+          "zh": "查看发布说明",
+          "en": "Release notes"
+        }
+      }
+    },
     {
       "id": "2026-12-20-v0-9-9",
       "kind": "update",
