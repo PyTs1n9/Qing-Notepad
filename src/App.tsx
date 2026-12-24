@@ -22,6 +22,8 @@ import { useUpdateController } from "@/hooks/useUpdateController";
 import TodoView from "@/components/Todo/TodoView";
 import TodoSidebar from "@/components/Todo/TodoSidebar";
 import NoteEditor from "@/components/Editor/NoteEditor";
+import LinkedFoldersPage from "@/components/LinkedFolders/LinkedFoldersPage";
+import LocalDocView from "@/components/LinkedFolders/LocalDocView";
 import AiSidebar from "@/components/AI/AiSidebar";
 import PluginSidebar from "@/components/Plugin/PluginSidebar";
 import InstallPermissionPrompt from "@/components/Plugin/InstallPermissionPrompt";
@@ -41,6 +43,9 @@ import LoadingText from "@/components/LoadingText";
 import { useTodoStore } from "@/stores/todoStore";
 import { useNoteStore, UNCATEGORIZED_CATEGORY_ID } from "@/stores/noteStore";
 import { useTabStore } from "@/stores/tabStore";
+import { useLinkedFoldersStore } from "@/stores/linkedFoldersStore";
+import { isDocDirty, useLocalDocsStore } from "@/stores/localDocsStore";
+import { parseLocalKey } from "@/utils/linkedFolders/paths";
 import { useFontStore } from "@/stores/fontStore";
 import { useSettingsStore, deriveGlassEditorTint, GLASS_RAIL_DARKEN, GLASS_READABILITY_FLOOR } from "@/stores/settingsStore";
 import { useAuthStore } from "@/stores/authStore";
@@ -143,6 +148,7 @@ export default function App() {
     setSettingsOpen(true);
   };
   const [aboutOpen, setAboutOpen] = useState(false);
+  const [linkedPageOpen, setLinkedPageOpen] = useState(false);
   const [authOpen, setAuthOpen] = useState(false);
   const [initialized, setInitialized] = useState(false);
   const [sidebarWidth, setSidebarWidth] = useState(SIDEBAR_MIN_WIDTH);
@@ -182,6 +188,8 @@ export default function App() {
   const tabsHydrated = useTabStore((s) => s.hydrated);
   const pruneMissingTabs = useTabStore((s) => s.pruneMissing);
   const restoreTabs = useTabStore((s) => s.restoreTabs);
+  const restoreLocalTabs = useTabStore((s) => s.restoreLocalTabs);
+  const activeLocalId = useTabStore((s) => s.activeLocalId);
 
   const fonts = useFontStore((s) => s.fonts);
   const loadFontsState = useFontStore((s) => s.loadFonts);
@@ -305,6 +313,23 @@ export default function App() {
           savedUiState.activeId,
           savedNotes.notes.map((note) => note.id),
         );
+        // Linked folders: load the registry first (so restored local tabs know
+        // each folder's read-only flag), then restore local tabs and re-read
+        // their buffers. A registry failure never touches built-in notes; the
+        // error surfaces in Folder management.
+        await useLinkedFoldersStore.getState().load();
+        const localTabIds = (savedUiState.localTabs ?? []).filter(
+          (id): id is string => typeof id === "string",
+        );
+        restoreLocalTabs(localTabIds, savedUiState.activeLocalTab ?? null);
+        for (const key of localTabIds) {
+          const parsed = parseLocalKey(key);
+          if (!parsed) continue;
+          const folder = useLinkedFoldersStore
+            .getState()
+            .folders.find((item) => item.id === parsed.folderId);
+          void useLocalDocsStore.getState().openByKey(key, folder?.readOnly ?? false);
+        }
         if (savedFonts.length > 0) loadFontsState(savedFonts);
         loadSettingsState(savedSettings as {
           theme?: "dark" | "blue" | "yellow" | "green" | "custom";
@@ -494,14 +519,18 @@ export default function App() {
   useEffect(() => {
     if (!tabsHydrated) return;
     const timer = window.setTimeout(() => {
-      const pinnedIds = tabs.filter((tab) => !tab.preview).map((tab) => tab.id);
+      const pinned = tabs.filter((tab) => !tab.preview);
+      const builtinPinnedIds = pinned.filter((tab) => tab.source !== "local").map((tab) => tab.id);
+      const localPinnedIds = pinned.filter((tab) => tab.source === "local").map((tab) => tab.id);
       void saveUiState({
-        tabs: pinnedIds.map((id) => ({ id })),
-        activeId: activeNoteId && pinnedIds.includes(activeNoteId) ? activeNoteId : null,
+        tabs: builtinPinnedIds.map((id) => ({ id })),
+        activeId: activeNoteId && builtinPinnedIds.includes(activeNoteId) ? activeNoteId : null,
+        localTabs: localPinnedIds,
+        activeLocalTab: activeLocalId && localPinnedIds.includes(activeLocalId) ? activeLocalId : null,
       });
     }, 400);
     return () => window.clearTimeout(timer);
-  }, [tabs, activeNoteId, tabsHydrated]);
+  }, [tabs, activeNoteId, activeLocalId, tabsHydrated]);
 
   // Last colour handed to the native window. A ref, not state: it has to survive
   // re-renders without ever scheduling one.
@@ -839,8 +868,21 @@ export default function App() {
 
       // One rule, no last-tab exception: closing the final tab leaves the
       // documented empty state instead of hiding the window.
+      const tabState = useTabStore.getState();
+      if (tabState.activeLocalId) {
+        const doc = useLocalDocsStore.getState().docs[tabState.activeLocalId];
+        if (
+          doc
+          && isDocDirty(doc)
+          && !window.confirm(t(useSettingsStore.getState().lang, "linkedCloseDirtyConfirm"))
+        ) {
+          return;
+        }
+        useLocalDocsStore.getState().closeDoc(tabState.activeLocalId);
+        return;
+      }
       const { activeNoteId } = useNoteStore.getState();
-      if (activeNoteId) useTabStore.getState().closeTab(activeNoteId);
+      if (activeNoteId) tabState.closeTab(activeNoteId);
     };
 
     window.addEventListener("keydown", handleKeyDown, { capture: true });
@@ -1178,6 +1220,9 @@ export default function App() {
     try {
       const noteId = useNoteStore.getState().activeNoteId;
       if (noteId) await flushActiveNote(noteId);
+      // Linked-folder documents live in their own store; flush dirty buffers
+      // before the process exits so nothing stays only in memory.
+      await useLocalDocsStore.getState().flushAll();
       await flushIndexBeforeQuit();
       await flushSettingsWrites();
       await invoke("quit_app");
@@ -1339,6 +1384,7 @@ export default function App() {
                     collapsed={sidebarCollapsed}
                     onToggleCollapse={toggleActiveSidebar}
                     onOpenSettings={() => setSettingsOpen(true)}
+                    onOpenLinkedFoldersPage={() => setLinkedPageOpen(true)}
                   />
                 )}
               </div>
@@ -1390,9 +1436,15 @@ export default function App() {
                   <>
                     <NoteTabBar onExportNote={(noteId) => void handleExportNote(noteId)} />
                     {/* The editor keeps a `h-full` root, so it needs a sized
-                        parent once the tab strip shares the column with it. */}
+                        parent once the tab strip shares the column with it.
+                        The built-in editor stays mounted (hidden) while a
+                        linked-folder document is active, so its undo history
+                        and selection survive a trip through external notes. */}
                     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-                      <NoteEditor onExportNote={() => void handleExportNote()} />
+                      <div className={`flex min-h-0 flex-1 flex-col overflow-hidden ${activeLocalId ? "hidden" : ""}`}>
+                        <NoteEditor onExportNote={() => void handleExportNote()} />
+                      </div>
+                      {activeLocalId && <LocalDocView docKey={activeLocalId} />}
                     </div>
                   </>
                 )}
@@ -1440,6 +1492,9 @@ export default function App() {
       />
       <AboutModal open={aboutOpen} onClose={() => setAboutOpen(false)} />
       <AuthModal open={authOpen} onClose={() => setAuthOpen(false)} />
+      {linkedPageOpen && (
+        <LinkedFoldersPage onClose={() => setLinkedPageOpen(false)} />
+      )}
       <PasswordRecoveryModal />
       <AppDialog />
       <ToastHost />

@@ -443,6 +443,8 @@ const NoteEditor: React.FC<NoteEditorProps> = ({ onExportNote }) => {
   // Ctrl+S / Cmd+S save handler
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      // A linked-folder document is on screen: its own view owns Ctrl+S.
+      if (useTabStore.getState().activeLocalId) return;
       const isSaveShortcut =
         (e.ctrlKey || e.metaKey) &&
         !e.altKey &&

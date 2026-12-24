@@ -9,6 +9,7 @@ use tauri_plugin_deep_link::DeepLinkExt;
 mod clipboard;
 mod credentials;
 mod external;
+mod linked_folders;
 mod pdf_export;
 mod plugin;
 mod plugin_host;
@@ -274,6 +275,15 @@ pub fn run() {
             external::external_note_read,
             external::external_note_read_path,
             external::external_note_write,
+            linked_folders::linked_folders_list,
+            linked_folders::linked_folders_add,
+            linked_folders::linked_folders_remove,
+            linked_folders::linked_folders_set_current,
+            linked_folders::linked_folders_set_read_only,
+            linked_folders::linked_folders_pick,
+            linked_folders::linked_folders_list_dir,
+            linked_folders::linked_folders_read,
+            linked_folders::linked_folders_write,
         ])
         .setup(|app| {
             #[cfg(desktop)]

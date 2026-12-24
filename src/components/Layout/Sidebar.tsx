@@ -14,13 +14,18 @@ import NoteTree from "@/components/Layout/NoteTree";
 import PluginViewSections from "@/components/Layout/PluginViewSections";
 import SidebarSearchPanel from "@/components/Layout/SidebarSearchPanel";
 import ModalShell from "@/components/Layout/ModalShell";
+import LocationSwitcher from "@/components/LinkedFolders/LocationSwitcher";
+import LocalFolderTree from "@/components/LinkedFolders/LocalFolderTree";
 import { collectExplorerFolderIds } from "@/components/Layout/noteTreeModel";
 import { UNCATEGORIZED_CATEGORY_ID, useNoteStore } from "@/stores/noteStore";
 import { useTabStore } from "@/stores/tabStore";
 import { TRASH_RETENTION_FOREVER, useSettingsStore } from "@/stores/settingsStore";
+import { useLinkedFoldersStore } from "@/stores/linkedFoldersStore";
+import { useLocalDocsStore } from "@/stores/localDocsStore";
 import { t, tWithParams } from "@/utils/i18n";
 import { deleteNoteToTrash } from "@/utils/noteDeletion";
 import TrashModal from "@/components/Trash/TrashModal";
+import { BUILTIN_LOCATION } from "@/types/linkedFolders";
 import type { Note, NoteCategory, ViewType } from "@/types";
 
 interface SidebarProps {
@@ -34,6 +39,8 @@ interface SidebarProps {
   collapsed: boolean;
   onToggleCollapse: () => void;
   onOpenSettings?: () => void;
+  /** Opens the folder-management page from the location switcher. */
+  onOpenLinkedFoldersPage: () => void;
 }
 
 const TRASH_RETENTION_LABEL_KEYS: Record<number, string> = {
@@ -53,7 +60,17 @@ const Sidebar: React.FC<SidebarProps> = ({
   collapsed,
   onToggleCollapse,
   onOpenSettings,
+  onOpenLinkedFoldersPage,
 }) => {
+  const linkedFolders = useLinkedFoldersStore((s) => s.folders);
+  const linkedCurrent = useLinkedFoldersStore((s) => s.current);
+  const linkedFolder = linkedCurrent !== BUILTIN_LOCATION
+    ? linkedFolders.find((folder) => folder.id === linkedCurrent) ?? null
+    : null;
+  const openLocalDocument = (folderId: string, relPath: string, readOnly: boolean) => {
+    if (currentView !== "note") onViewChange("note");
+    void useLocalDocsStore.getState().openDoc(folderId, relPath, { readOnly });
+  };
   const {
     notes,
     categories,
@@ -191,10 +208,9 @@ const Sidebar: React.FC<SidebarProps> = ({
       {!collapsed && (
         // h-9 matches the note tab bar and the AI sidebar header, so this
         // border lands on the same line across all three cards.
-        <div className="flex h-9 shrink-0 items-center justify-between gap-2 border-b border-border px-3">
-          <h2 className="truncate text-xs font-semibold uppercase tracking-[0.08em] text-text-muted">
-            {t(lang, "explorer")}
-          </h2>
+        <div className="flex h-9 shrink-0 items-center justify-between gap-1 border-b border-border px-2">
+          <LocationSwitcher onOpenManager={onOpenLinkedFoldersPage} />
+          {!linkedFolder && (
           <div className="flex items-center gap-0.5">
             {/* Search lives first in the group: it opens a whole mode rather
                 than acting on the current tree selection. */}
@@ -256,6 +272,7 @@ const Sidebar: React.FC<SidebarProps> = ({
               <FileUp size={14} />
             </button>
           </div>
+          )}
         </div>
       )}
 
@@ -311,6 +328,16 @@ const Sidebar: React.FC<SidebarProps> = ({
         </div>
       )}
 
+      {!collapsed && linkedFolder && (
+        <LocalFolderTree
+          folder={linkedFolder}
+          onOpenDocument={(relPath) => openLocalDocument(linkedFolder.id, relPath, linkedFolder.readOnly)}
+          onOpenManager={onOpenLinkedFoldersPage}
+        />
+      )}
+
+      {!linkedFolder && (
+        <>
       {!collapsed && searchOpen && (
         <SidebarSearchPanel
           lang={lang}
@@ -386,6 +413,8 @@ const Sidebar: React.FC<SidebarProps> = ({
             <span className="flex-1 truncate text-left">{t(lang, "trash")}</span>
           </button>
         </div>
+      )}
+        </>
       )}
 
       {deleteConfirmNote && (

@@ -4,9 +4,11 @@ import type { MouseEvent, PointerEvent } from "react";
 import { animate, useReducedMotion } from "motion/react";
 import { ChevronLeft, ChevronRight, FileText, Pin, X } from "lucide-react";
 import { useNoteStore } from "@/stores/noteStore";
-import { useTabStore } from "@/stores/tabStore";
+import { useTabStore, type NoteTab } from "@/stores/tabStore";
 import { useSettingsStore } from "@/stores/settingsStore";
+import { isDocDirty, useLocalDocsStore } from "@/stores/localDocsStore";
 import { t } from "@/utils/i18n";
+import { parseLocalKey, titleOfRelPath } from "@/utils/linkedFolders/paths";
 
 interface TabContextMenuState {
   noteId: string;
@@ -67,6 +69,8 @@ const NoteTabBar = ({ onExportNote }: NoteTabBarProps) => {
   const activeNoteId = useNoteStore((s) => s.activeNoteId);
   const setActiveNoteId = useNoteStore((s) => s.setActiveNoteId);
   const tabs = useTabStore((s) => s.tabs);
+  const activeLocalId = useTabStore((s) => s.activeLocalId);
+  const setActiveLocal = useTabStore((s) => s.setActiveLocal);
   const dirtyIds = useTabStore((s) => s.dirtyIds);
   const pinTab = useTabStore((s) => s.pinTab);
   const closeTab = useTabStore((s) => s.closeTab);
@@ -74,6 +78,9 @@ const NoteTabBar = ({ onExportNote }: NoteTabBarProps) => {
   const closeTabsToRight = useTabStore((s) => s.closeTabsToRight);
   const closeAllTabs = useTabStore((s) => s.closeAllTabs);
   const moveTabToIndex = useTabStore((s) => s.moveTabToIndex);
+  const closeLocalDoc = useLocalDocsStore((s) => s.closeDoc);
+  const pruneLocalDocs = useLocalDocsStore((s) => s.pruneDocs);
+  const activeTabId = activeLocalId ?? activeNoteId;
 
   const stripRef = useRef<HTMLDivElement>(null);
   const [menu, setMenu] = useState<TabContextMenuState | null>(null);
@@ -135,7 +142,7 @@ const NoteTabBar = ({ onExportNote }: NoteTabBarProps) => {
 
   const noteById = useMemo(() => new Map(notes.map((note) => [note.id, note])), [notes]);
   const visibleTabs = useMemo(
-    () => tabs.filter((tab) => noteById.has(tab.id)),
+    () => tabs.filter((tab) => tab.source === "local" || noteById.has(tab.id)),
     [tabs, noteById],
   );
 
@@ -155,20 +162,59 @@ const NoteTabBar = ({ onExportNote }: NoteTabBarProps) => {
     return ordered.length === visibleTabs.length ? ordered : visibleTabs;
   }, [dragOrder, visibleTabs]);
 
-  const getTitle = (noteId: string) => {
-    const title = noteById.get(noteId)?.title.trim();
+  const getTitle = (tab: NoteTab) => {
+    if (tab.source === "local") {
+      const parsed = parseLocalKey(tab.id);
+      return parsed ? titleOfRelPath(parsed.relPath) : tab.id;
+    }
+    const title = noteById.get(tab.id)?.title.trim();
     return title || t(lang, "untitled");
+  };
+
+  /** Confirms once when any of the closing linked-folder documents is dirty. */
+  const confirmLocalDirty = (ids: string[]) => {
+    const docs = useLocalDocsStore.getState().docs;
+    const anyDirty = ids.some((id) => {
+      const doc = docs[id];
+      return Boolean(doc && isDocDirty(doc));
+    });
+    if (!anyDirty) return true;
+    return window.confirm(t(lang, "linkedCloseDirtyConfirm"));
+  };
+
+  const closeOneTab = (tab: NoteTab) => {
+    if (tab.source === "local") {
+      if (!confirmLocalDirty([tab.id])) return;
+      closeLocalDoc(tab.id);
+      return;
+    }
+    closeTab(tab.id);
+  };
+
+  const closeManyTabs = (kind: "others" | "right" | "all", tab: NoteTab) => {
+    const index = visibleTabs.findIndex((item) => item.id === tab.id);
+    if (index < 0) return;
+    const affected = kind === "others"
+      ? visibleTabs.filter((item) => item.id !== tab.id).map((item) => item.id)
+      : kind === "right"
+        ? visibleTabs.slice(index + 1).map((item) => item.id)
+        : visibleTabs.map((item) => item.id);
+    if (!confirmLocalDirty(affected)) return;
+    if (kind === "others") closeOtherTabs(tab.id);
+    else if (kind === "right") closeTabsToRight(tab.id);
+    else closeAllTabs();
+    pruneLocalDocs();
   };
 
   // Keep the active tab inside the visible part of the strip without moving
   // the whole window: only the strip scrolls.
   useEffect(() => {
-    if (!activeNoteId) return;
+    if (!activeTabId) return;
     const element = stripRef.current?.querySelector<HTMLElement>(
-      `[data-note-tab="${CSS.escape(activeNoteId)}"]`,
+      `[data-note-tab="${CSS.escape(activeTabId)}"]`,
     );
     element?.scrollIntoView({ block: "nearest", inline: "nearest" });
-  }, [activeNoteId, visibleTabs.length]);
+  }, [activeTabId, visibleTabs.length]);
 
   // A plain wheel over the strip would do nothing: Chromium never maps vertical
   // wheel deltas onto a horizontally scrolling container, and the scrollbar is
@@ -635,13 +681,14 @@ const NoteTabBar = ({ onExportNote }: NoteTabBarProps) => {
         }`}
       >
         {orderedTabs.map((tab) => {
-          const active = tab.id === activeNoteId;
+          const active = tab.id === activeTabId;
           const dirty = dirtyIds.includes(tab.id);
           const dragging = dragId === tab.id;
           return (
             <div
               key={tab.id}
               data-note-tab={tab.id}
+              data-tab-source={tab.source ?? "builtin"}
               role="tab"
               aria-selected={active}
               onClick={(event) => {
@@ -650,18 +697,23 @@ const NoteTabBar = ({ onExportNote }: NoteTabBarProps) => {
                   event.preventDefault();
                   return;
                 }
-                setActiveNoteId(tab.id);
+                if (tab.source === "local") {
+                  setActiveLocal(tab.id);
+                } else {
+                  setActiveLocal(null);
+                  setActiveNoteId(tab.id);
+                }
               }}
               onDoubleClick={() => pinTab(tab.id)}
               onAuxClick={(event) => {
                 if (event.button === 1) {
                   event.preventDefault();
-                  closeTab(tab.id);
+                  closeOneTab(tab);
                 }
               }}
               onContextMenu={(event) => handleContextMenu(event, tab.id)}
               onPointerDown={(event) => handleTabPointerDown(event, tab.id)}
-              title={tab.preview ? t(lang, "previewTabHint") : getTitle(tab.id)}
+              title={tab.preview ? t(lang, "previewTabHint") : getTitle(tab)}
               style={{
                 flex: `1 1 ${TAB_MAX_WIDTH}px`,
                 minWidth: TAB_MIN_WIDTH,
@@ -697,7 +749,7 @@ const NoteTabBar = ({ onExportNote }: NoteTabBarProps) => {
                 {tab.preview ? <FileText size={13} strokeWidth={1.8} /> : <Pin size={12} strokeWidth={1.8} />}
               </span>
               <span className={`min-w-0 flex-1 truncate ${tab.preview ? "italic" : ""}`}>
-                {getTitle(tab.id)}
+                {getTitle(tab)}
               </span>
               <button
                 type="button"
@@ -707,7 +759,7 @@ const NoteTabBar = ({ onExportNote }: NoteTabBarProps) => {
                 onMouseDown={(event) => event.stopPropagation()}
                 onClick={(event) => {
                   event.stopPropagation();
-                  closeTab(tab.id);
+                  closeOneTab(tab);
                 }}
                 onDoubleClick={(event) => event.stopPropagation()}
                 className="relative flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-md text-text-muted transition-colors duration-150 hover:bg-bg-active hover:text-text-primary"
@@ -760,7 +812,7 @@ const NoteTabBar = ({ onExportNote }: NoteTabBarProps) => {
           data-shortcut-blocker="note-tab-menu"
           onMouseDown={(event) => event.stopPropagation()}
         >
-          {onExportNote && (
+          {onExportNote && menuTab.source !== "local" && (
             <>
               <button
                 type="button"
@@ -781,7 +833,7 @@ const NoteTabBar = ({ onExportNote }: NoteTabBarProps) => {
             role="menuitem"
             className={menuItemClass}
             onClick={() => {
-              closeTab(menuTab.id);
+              closeOneTab(menuTab);
               setMenu(null);
             }}
           >
@@ -793,7 +845,7 @@ const NoteTabBar = ({ onExportNote }: NoteTabBarProps) => {
             role="menuitem"
             className={menuItemClass}
             onClick={() => {
-              closeOtherTabs(menuTab.id);
+              closeManyTabs("others", menuTab);
               setMenu(null);
             }}
           >
@@ -805,7 +857,7 @@ const NoteTabBar = ({ onExportNote }: NoteTabBarProps) => {
             disabled={menuIndex === visibleTabs.length - 1}
             className={menuItemClass}
             onClick={() => {
-              closeTabsToRight(menuTab.id);
+              closeManyTabs("right", menuTab);
               setMenu(null);
             }}
           >
@@ -816,7 +868,7 @@ const NoteTabBar = ({ onExportNote }: NoteTabBarProps) => {
             role="menuitem"
             className={menuItemClass}
             onClick={() => {
-              closeAllTabs();
+              closeManyTabs("all", menuTab);
               setMenu(null);
             }}
           >

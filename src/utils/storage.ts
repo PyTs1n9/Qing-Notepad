@@ -1955,6 +1955,9 @@ export function flushSettingsWrites(): Promise<void> {
 export interface StoredUiState {
   tabs: { id: string }[];
   activeId: string | null;
+  /** Pinned linked-folder document keys (`local:<folderId>:<relPath>`). */
+  localTabs?: string[];
+  activeLocalTab?: string | null;
 }
 
 export async function loadUiState(): Promise<StoredUiState> {
@@ -1969,12 +1972,16 @@ export async function loadUiState(): Promise<StoredUiState> {
           ? parsed.tabs.filter((tab): tab is { id: string } => typeof tab?.id === "string")
           : [],
         activeId: typeof parsed.activeId === "string" ? parsed.activeId : null,
+        localTabs: Array.isArray(parsed.localTabs)
+          ? parsed.localTabs.filter((id): id is string => typeof id === "string")
+          : [],
+        activeLocalTab: typeof parsed.activeLocalTab === "string" ? parsed.activeLocalTab : null,
       };
     }
   } catch (e) {
     console.error("Failed to load ui state:", e);
   }
-  return { tabs: [], activeId: null };
+  return { tabs: [], activeId: null, localTabs: [], activeLocalTab: null };
 }
 
 export async function saveUiState(state: StoredUiState): Promise<void> {

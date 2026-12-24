@@ -5,6 +5,7 @@ import {
   useRef,
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
+  type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
 import { Check, type LucideIcon } from "lucide-react";
@@ -52,6 +53,11 @@ interface DropdownMenuProps {
    * menu bar and a row of icons reads as a toolbar.
    */
   triggerLabel?: string;
+  /**
+   * Rich trigger content (e.g. the location switcher's name + chevron). Takes
+   * precedence over `icon` / `triggerLabel`; styling comes from `triggerClassName`.
+   */
+  triggerContent?: ReactNode;
   entries: DropdownEntry[];
   align?: "start" | "end";
   triggerClassName?: string;
@@ -93,6 +99,7 @@ export default function DropdownMenu({
   label,
   icon: Icon,
   triggerLabel,
+  triggerContent,
   entries,
   align = "end",
   triggerClassName = "",
@@ -253,7 +260,7 @@ export default function DropdownMenu({
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={label}
-        title={isTextTrigger ? undefined : label}
+        title={isTextTrigger && triggerContent === undefined ? undefined : label}
         onMouseEnter={onTriggerHover}
         onClick={() => {
           if (open) close(false);
@@ -261,7 +268,9 @@ export default function DropdownMenu({
         }}
         className={isTextTrigger ? `${textTriggerClass} ${triggerClassName}` : triggerClassName}
       >
-        {isTextTrigger ? triggerLabel : Icon ? <Icon size={iconSize} aria-hidden="true" /> : null}
+        {triggerContent !== undefined
+          ? triggerContent
+          : isTextTrigger ? triggerLabel : Icon ? <Icon size={iconSize} aria-hidden="true" /> : null}
       </button>
 
       {open && createPortal(
