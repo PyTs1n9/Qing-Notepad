@@ -7,6 +7,7 @@ import { useNoteStore } from "@/stores/noteStore";
 import { useTabStore, type NoteTab } from "@/stores/tabStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { isDocDirty, useLocalDocsStore } from "@/stores/localDocsStore";
+import { useLinkedFoldersStore } from "@/stores/linkedFoldersStore";
 import { t } from "@/utils/i18n";
 import { parseLocalKey, titleOfRelPath } from "@/utils/linkedFolders/paths";
 
@@ -80,6 +81,7 @@ const NoteTabBar = ({ onExportNote }: NoteTabBarProps) => {
   const moveTabToIndex = useTabStore((s) => s.moveTabToIndex);
   const closeLocalDoc = useLocalDocsStore((s) => s.closeDoc);
   const pruneLocalDocs = useLocalDocsStore((s) => s.pruneDocs);
+  const linkedFolders = useLinkedFoldersStore((s) => s.folders);
   const activeTabId = activeLocalId ?? activeNoteId;
 
   const stripRef = useRef<HTMLDivElement>(null);
@@ -169,6 +171,18 @@ const NoteTabBar = ({ onExportNote }: NoteTabBarProps) => {
     }
     const title = noteById.get(tab.id)?.title.trim();
     return title || t(lang, "untitled");
+  };
+
+  /** Hover text: a linked document shows its folder and relative path. */
+  const getTooltip = (tab: NoteTab) => {
+    if (tab.preview) return t(lang, "previewTabHint");
+    if (tab.source === "local") {
+      const parsed = parseLocalKey(tab.id);
+      if (!parsed) return getTitle(tab);
+      const folder = linkedFolders.find((item) => item.id === parsed.folderId);
+      return folder ? `${folder.name} / ${parsed.relPath}` : parsed.relPath;
+    }
+    return getTitle(tab);
   };
 
   /** Confirms once when any of the closing linked-folder documents is dirty. */
@@ -713,7 +727,7 @@ const NoteTabBar = ({ onExportNote }: NoteTabBarProps) => {
               }}
               onContextMenu={(event) => handleContextMenu(event, tab.id)}
               onPointerDown={(event) => handleTabPointerDown(event, tab.id)}
-              title={tab.preview ? t(lang, "previewTabHint") : getTitle(tab)}
+              title={getTooltip(tab)}
               style={{
                 flex: `1 1 ${TAB_MAX_WIDTH}px`,
                 minWidth: TAB_MIN_WIDTH,

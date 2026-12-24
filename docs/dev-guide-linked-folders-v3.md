@@ -164,6 +164,16 @@
   - 移除文件夹：确认后回到内置笔记、local 标签全部关闭、`linked-folders.json` 为空列表、磁盘文件原样保留。
   - `linked_folders_read` + `linked_folders_write` 冲突路径：错误 revision 返回 `LINKED_CONFLICT`，正确 revision 写回并返回新 revision。
 
+### 阶段 2 验收记录（2026-12-24）
+
+- 树中当前文档高亮（`aria-selected` + `flat-active-row`，截图复核）；local 标签悬浮提示显示 `文件夹 / 相对路径`。
+- 切入文件夹与窗口重新聚焦强制刷新根目录及已展开目录：外部新增的 `fresh.md` 在切回文件夹后直接出现；删除后刷新即消失。
+- 筛选偏好写入 `localStorage`（`qing-linked-folder-filter`）：选择「全部文件」重载后保持，切回「仅笔记」恢复。
+- 文档工具栏编码/换行提示：CRLF 文件显示 `CRLF` 徽标与 `utf-8 · crlf` 悬浮提示；GB18030 与混合换行同口径。
+- 缺失态：外部删除已打开文件后点「重新加载」进入「文件不存在或已被移动」，点「关闭」回到相邻标签。
+- `npm test` 115 项通过、`tsc` 通过、`tauri build --no-bundle` 通过、`verify:webview` `ok: true` 且零控制台错误。
+- 验收结束后已通过管理页移除测试文件夹并删除 `test_temp/linked-fixture`，`linked-folders.json` 回到空列表、`ui-state.json` 无残留 local 标签。
+
 ## 8. 验证命令
 
 ```powershell

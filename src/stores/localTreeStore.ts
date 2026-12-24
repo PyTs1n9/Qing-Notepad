@@ -45,10 +45,32 @@ const EMPTY_NODE: DirNode = {
   errorMessage: null,
 };
 
+/** UI preference shared with the Graph panel's localStorage convention. */
+const FILTER_STORAGE_KEY = "qing-linked-folder-filter";
+
+function readStoredFilter(): TreeFilter {
+  try {
+    if (typeof window === "undefined") return "notes";
+    return window.localStorage.getItem(FILTER_STORAGE_KEY) === "all" ? "all" : "notes";
+  } catch {
+    return "notes";
+  }
+}
+
+function storeFilter(filter: TreeFilter): void {
+  try {
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem(FILTER_STORAGE_KEY, filter);
+    }
+  } catch {
+    // A blocked storage area only costs the preference, never the tree.
+  }
+}
+
 export const useLocalTreeStore = create<LocalTreeStore>((set, get) => ({
   dirs: {},
   expanded: {},
-  filter: "notes",
+  filter: readStoredFilter(),
 
   loadDir: async (folderId, relDir, force = false) => {
     const normalized = normalizeRelPath(relDir);
@@ -131,7 +153,10 @@ export const useLocalTreeStore = create<LocalTreeStore>((set, get) => ({
     });
   },
 
-  setFilter: (filter) => set({ filter }),
+  setFilter: (filter) => {
+    set({ filter });
+    storeFilter(filter);
+  },
 }));
 
 /** Entries visible under the current filter (directories always stay visible). */

@@ -293,7 +293,23 @@ const LocalDocView: React.FC<LocalDocViewProps> = ({ docKey }) => {
             <Save size={14} className={doc.saving ? "animate-pulse" : undefined} aria-hidden="true" />
           </button>
         )}
-        <span className="flex-shrink-0 text-2xs text-text-muted" aria-live="polite">
+        {(doc.mixedEol || doc.encoding === "gb18030" || doc.eol === "crlf") && (
+          <span
+            className="flex-shrink-0 rounded bg-bg-hover px-1.5 py-0.5 text-2xs text-text-muted"
+            title={doc.mixedEol ? t(lang, "linkedMixedEolHint") : `${doc.encoding} · ${doc.eol}`}
+          >
+            {doc.mixedEol
+              ? t(lang, "linkedMixedEolBadge")
+              : doc.encoding === "gb18030"
+                ? "GB18030"
+                : "CRLF"}
+          </span>
+        )}
+        <span
+          className="flex-shrink-0 text-2xs text-text-muted"
+          title={`${doc.encoding} · ${doc.eol}`}
+          aria-live="polite"
+        >
           {readOnly ? t(lang, "linkedFoldersReadOnly") : saveStateLabel}
         </span>
       </div>

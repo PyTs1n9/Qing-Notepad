@@ -17,8 +17,10 @@ import {
   type TreeFilter,
 } from "@/stores/localTreeStore";
 import { useSettingsStore } from "@/stores/settingsStore";
+import { useTabStore } from "@/stores/tabStore";
 import { toast } from "@/stores/toastStore";
 import { t } from "@/utils/i18n";
+import { localDocKey } from "@/utils/linkedFolders/paths";
 import type { DirEntry, LinkedFolder } from "@/types/linkedFolders";
 
 interface LocalFolderTreeProps {
@@ -49,14 +51,33 @@ const LocalFolderTree: React.FC<LocalFolderTreeProps> = ({
   const loadDir = useLocalTreeStore((s) => s.loadDir);
   const toggleExpanded = useLocalTreeStore((s) => s.toggleExpanded);
   const refreshFolders = useLinkedFoldersStore((s) => s.refresh);
+  const activeLocalId = useTabStore((s) => s.activeLocalId);
 
   const rootKey = treeKey(folder.id, "");
   const rootNode = dirs[rootKey];
 
+  // Entering a folder always re-reads its root: the cached page may be stale
+  // after another program (or the user in Explorer) changed the directory. The
+  // previous entries stay on screen while the refresh is in flight.
   useEffect(() => {
     if (!folder.exists) return;
-    void loadDir(folder.id, "");
+    void loadDir(folder.id, "", true);
   }, [folder.id, folder.exists, loadDir]);
+
+  // Returning to the window refreshes the root and every expanded directory.
+  useEffect(() => {
+    if (!folder.exists) return;
+    const handleFocus = () => {
+      const state = useLocalTreeStore.getState();
+      void state.loadDir(folder.id, "", true);
+      for (const [key, isOpen] of Object.entries(state.expanded)) {
+        if (!isOpen || !key.startsWith(`${folder.id}:`)) continue;
+        void state.loadDir(folder.id, key.slice(folder.id.length + 1), true);
+      }
+    };
+    window.addEventListener("focus", handleFocus);
+    return () => window.removeEventListener("focus", handleFocus);
+  }, [folder.id, folder.exists]);
 
   const refreshAll = () => {
     if (!folder.exists) {
@@ -65,6 +86,7 @@ const LocalFolderTree: React.FC<LocalFolderTreeProps> = ({
       });
       return;
     }
+    void refreshFolders();
     void loadDir(folder.id, "", true);
     for (const [key, isOpen] of Object.entries(expanded)) {
       if (!isOpen || !key.startsWith(`${folder.id}:`)) continue;
@@ -145,11 +167,13 @@ const LocalFolderTree: React.FC<LocalFolderTreeProps> = ({
     }
 
     const note = entry.isNote;
+    const active = note && activeLocalId === localDocKey(folder.id, entry.relPath);
     return (
       <button
         key={entry.relPath}
         type="button"
         role="treeitem"
+        aria-selected={active || undefined}
         title={note ? entry.relPath : `${entry.relPath} · ${t(lang, "linkedUnsupportedFile")}`}
         onClick={() => {
           if (note) onOpenDocument(entry.relPath);
@@ -157,9 +181,11 @@ const LocalFolderTree: React.FC<LocalFolderTreeProps> = ({
         }}
         style={{ paddingLeft: indent + 20 }}
         className={`${rowClass} ${
-          note
-            ? "text-text-secondary hover:bg-bg-hover hover:text-text-primary"
-            : "text-text-muted/75 hover:bg-bg-hover"
+          active
+            ? "flat-active-row text-text-primary"
+            : note
+              ? "text-text-secondary hover:bg-bg-hover hover:text-text-primary"
+              : "text-text-muted/75 hover:bg-bg-hover"
         }`}
       >
         <FileText size={13} strokeWidth={1.8} className="flex-shrink-0 opacity-70" aria-hidden="true" />

@@ -100,6 +100,8 @@ export const zh = {
   linkedUnsupportedFile: "暂不支持在青记中打开此类型的文件",
   linkedDocLoading: "正在读取文件…",
   linkedEditHint: "编辑后会自动保存；Ctrl+S 可立即保存",
+  linkedMixedEolBadge: "混合换行",
+  linkedMixedEolHint: "原文件混用 CRLF 与 LF 换行，保存会被拒绝以避免整篇变更",
 };
 
 export const en = {
@@ -197,4 +199,6 @@ export const en = {
   linkedUnsupportedFile: "This file type cannot be opened in Qing Notepad yet",
   linkedDocLoading: "Loading file…",
   linkedEditHint: "Edits save automatically; press Ctrl+S to save now",
+  linkedMixedEolBadge: "Mixed EOL",
+  linkedMixedEolHint: "The file mixes CRLF and LF line endings; saving is refused to avoid rewriting the whole file",
 };
