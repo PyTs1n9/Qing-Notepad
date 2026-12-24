@@ -846,9 +846,10 @@ export const useAiStore = create<AiState>((set, get) => ({
   endpointStatus: {},
   endpointError: {},
   loaded: false,
-  // Mirrors the left sidebar's default: the panel starts expanded. Only the
-  // toggle hides it; a fresh launch always shows it again.
-  sidebarOpen: true,
+  // The assistant panel starts collapsed so the editor keeps the full width
+  // on launch; the activity bar button, the palette command or the editor's
+  // polish entry opens it on demand. A fresh launch always shows it closed.
+  sidebarOpen: false,
   lastErrorCode: null,
   lastErrorDetail: null,
   messages: [],
