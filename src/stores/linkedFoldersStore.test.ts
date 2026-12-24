@@ -22,6 +22,7 @@ const client = vi.hoisted(() => ({
 vi.mock("@/utils/linkedFolders/client", () => client);
 
 import { useLinkedFoldersStore } from "@/stores/linkedFoldersStore";
+import { toast } from "@/stores/toastStore";
 
 const builtin: LinkedFoldersState = { current: "builtin", folders: [] };
 const withFolder: LinkedFoldersState = {
@@ -67,6 +68,18 @@ describe("linkedFoldersStore", () => {
     client.addLinkedFolder.mockResolvedValue(withFolder);
     await useLinkedFoldersStore.getState().addFolder("D:\\Notes");
     expect(client.pickLinkedFolder).not.toHaveBeenCalled();
+    expect(toast).toHaveBeenCalledWith(expect.stringMatching(/已添加文件夹|Added folder/), "success");
+  });
+
+  it("toasts that the folder is already listed instead of duplicating it", async () => {
+    useLinkedFoldersStore.setState({ folders: withFolder.folders, current: "builtin", loaded: true });
+    client.addLinkedFolder.mockResolvedValue(withFolder);
+
+    const added = await useLinkedFoldersStore.getState().addFolder("D:\\Notes");
+
+    expect(added?.id).toBe("lf-0000000000000001");
+    expect(useLinkedFoldersStore.getState().folders).toHaveLength(1);
+    expect(toast).toHaveBeenCalledWith(expect.stringMatching(/已在列表中|already in the list/i), "info");
   });
 
   it("returns null when the picker is cancelled", async () => {

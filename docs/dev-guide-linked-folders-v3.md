@@ -3,6 +3,7 @@
 日期：2026-12-24
 分支：`new-architecture`（从 `main` @ `v0.9.9` 切出）
 设计记录：[decisions-linked-folders-v3.md](decisions-linked-folders-v3.md)
+人为验收路径：[manual-test-linked-folders-v3.md](manual-test-linked-folders-v3.md)（第 7 节含自动化预验收记录）
 
 ## 1. 目标与范围
 
