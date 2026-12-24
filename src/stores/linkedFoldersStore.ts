@@ -9,6 +9,7 @@
 
 import { create } from "zustand";
 import { toast } from "@/stores/toastStore";
+import { useLocalDocsStore } from "@/stores/localDocsStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { t, tWithParams } from "@/utils/i18n";
 import {
@@ -159,11 +160,15 @@ export const useLinkedFoldersStore = create<LinkedFoldersStore>((set, get) => ({
   setReadOnly: async (id, readOnly) => {
     const previous = get().folders;
     set({ folders: previous.map((folder) => (folder.id === id ? { ...folder, readOnly } : folder)) });
+    // Open buffers of this folder must refuse saves immediately, not only in
+    // the view: keep the document-level flag in step with the folder switch.
+    useLocalDocsStore.getState().setFolderReadOnly(id, readOnly);
     try {
       const state = await setLinkedReadOnly(id, readOnly);
       set({ folders: state.folders });
     } catch (error) {
       set({ folders: previous });
+      useLocalDocsStore.getState().setFolderReadOnly(id, !readOnly);
       toast(errorText(error), "danger");
     }
   },
