@@ -46,13 +46,15 @@ const outfile = path.join(tmpDir, "markdownLinks.bundle.mjs");
 await esbuild.build({
   stdin: {
     contents: [
-      `export { resolveMarkdownLink, findHeadingPosition, looseLinkKey } from ${JSON.stringify(
+      `export { resolveMarkdownLink, findHeadingPosition, looseLinkKey, linkUrlAt } from ${JSON.stringify(
         path.join(root, "src/utils/markdownLinks.ts"),
       ).replaceAll("\\", "/")};`,
       `export { LINK_SCHEMES, isExternalScheme, isSafeLinkHref, schemeOf } from ${JSON.stringify(
         path.join(root, "src/utils/linkScheme.ts"),
       ).replaceAll("\\", "/")};`,
       `export { EditorState } from "@codemirror/state";`,
+      `export { ensureSyntaxTree } from "@codemirror/language";`,
+      `export { markdown, markdownLanguage } from "@codemirror/lang-markdown";`,
     ].join("\n"),
     resolveDir: root,
     loader: "ts",
@@ -69,11 +71,15 @@ const {
   resolveMarkdownLink,
   findHeadingPosition,
   looseLinkKey,
+  linkUrlAt,
   LINK_SCHEMES,
   isExternalScheme,
   isSafeLinkHref,
   schemeOf,
   EditorState,
+  ensureSyntaxTree,
+  markdown,
+  markdownLanguage,
 } = await import(pathToFileURL(outfile).href);
 
 /** Compact, stable rendering of a target for failure messages. */
@@ -262,6 +268,77 @@ section("scheme 单一真源（渲染器与点击解析共用）");
   check("isSafeLinkHref 拒绝 data:", isSafeLinkHref("data:text/html,x") === false);
   check("isSafeLinkHref 拒绝 file:", isSafeLinkHref("file:///C:/x.md") === false);
   check("isSafeLinkHref 拒绝空串", isSafeLinkHref("   ") === false);
+}
+
+// ------------------------------------------------------------------ syntax tree click resolution
+section("真实语法树点击位置（linkUrlAt）");
+
+{
+  const doc = [
+    "标准 [OpenAI](https://example.com/openai) 后文",
+    '带标题 [文档](https://example.com/doc "标题") 后文',
+    "带空格 [空格](<https://example.com/a b>)",
+    "自动链接 <https://example.com/auto> 后文",
+    "裸链接 https://example.com/bare 后文",
+    "裸标点 https://example.com/p, 后文",
+    "完整引用 [引用][ref] 后文",
+    "大写引用 [大写][REF2] 后文",
+    "折叠引用 [折叠][] 后文",
+    "快捷引用 [快捷] 后文",
+    "空内联 [快捷]() 后文",
+    "未定义引用 [缺失][nope] 后文",
+    "图片 ![img](https://example.com/i.png)",
+    "嵌套 [**粗链**](https://example.com/bold)",
+    "锚点 [跳](#小节)",
+    "危险 [坏](javascript:alert(1))",
+    "",
+    '[ref]: https://example.com/ref "引用标题"',
+    "[折叠]: https://example.com/collapsed",
+    "[快捷]: https://example.com/short",
+    "[ref2]: https://example.com/ref2",
+    "",
+  ].join("\n\n");
+
+  const state = EditorState.create({ doc, extensions: [markdown({ base: markdownLanguage })] });
+  ensureSyntaxTree(state, doc.length, 5000);
+
+  const at = (needle, offset = 0) => linkUrlAt(state, doc.indexOf(needle) + offset);
+  const expectUrl = (name, actual, expected) => {
+    check(name, actual === expected, `期望 ${JSON.stringify(expected)}，实际 ${JSON.stringify(actual)}`);
+  };
+
+  expectUrl("标准内联链接中间", at("OpenAI", 2), "https://example.com/openai");
+  expectUrl("标准内联链接左边界", at("[OpenAI]", 0), "https://example.com/openai");
+  expectUrl("带标题内联链接", at("文档", 1), "https://example.com/doc");
+  expectUrl("尖括号目的地址内联链接", at("[空格]", 2), "<https://example.com/a b>");
+  expectUrl("尖括号自动链接中间", at("https://example.com/auto", 5), "https://example.com/auto");
+  expectUrl("尖括号自动链接左边界", at("<https://example.com/auto>", 0), "https://example.com/auto");
+  expectUrl("裸 URL 中间", at("https://example.com/bare", 8), "https://example.com/bare");
+  expectUrl("裸 URL 左边界", at("https://example.com/bare", 0), "https://example.com/bare");
+  expectUrl("裸 URL 尾部标点不包含逗号", at("https://example.com/p,", 5), "https://example.com/p");
+  expectUrl("完整引用式 [引用][ref]", at("[引用][ref]", 2), "https://example.com/ref");
+  expectUrl("大小写不敏感引用式 [大写][REF2]", at("[大写][REF2]", 2), "https://example.com/ref2");
+  expectUrl("折叠引用式 [折叠][]", at("[折叠][]", 2), "https://example.com/collapsed");
+  expectUrl("快捷引用式 [快捷]", at("[快捷] 后文", 2), "https://example.com/short");
+  expectUrl("空内联链接不误匹配同名引用定义", at("[快捷]()", 2), null);
+  expectUrl("未定义引用返回 null", at("[缺失][nope]", 2), null);
+  expectUrl("图片 alt 不触发链接", at("img", 1), null);
+  expectUrl("图片 URL 不触发链接", at("https://example.com/i.png", 5), null);
+  expectUrl("引用定义行 URL 不触发链接", at('https://example.com/ref "', 5), null);
+  expectUrl("嵌套粗体链接", at("粗链", 1), "https://example.com/bold");
+  expectUrl("文内锚点链接", at("[跳](#小节)", 1), "#小节");
+  const badUrl = at("[坏](javascript:alert(1))", 1);
+  check(
+    "危险协议链接在分类层被拒绝（none）",
+    badUrl === "javascript:alert(1)" && classify(badUrl).kind === "none",
+    `url=${JSON.stringify(badUrl)} target=${show(classify(badUrl ?? ""))}`,
+  );
+  const autoWrapped = at("[空格]", 2);
+  check(
+    "尖括号目的地址经分类层返回 external 且去掉尖括号",
+    show(classify(autoWrapped ?? "")) === show({ kind: "external", url: "https://example.com/a b" }),
+    show(classify(autoWrapped ?? "")),
+  );
 }
 
 // ------------------------------------------------------------------ summary

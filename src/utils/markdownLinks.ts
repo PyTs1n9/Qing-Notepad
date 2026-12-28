@@ -8,20 +8,96 @@ import { extractOutline } from "@/utils/noteOutline";
 import { animateScrollTop } from "@/utils/smoothScroll";
 
 /**
+ * Normalise a CommonMark link reference label: strip outer brackets, trim,
+ * collapse whitespace runs to a single space, and lowercase.
+ */
+function normalizeLinkLabel(raw: string): string {
+  return raw
+    .trim()
+    .replace(/^\[([\s\S]*)\]$/, "$1")
+    .trim()
+    .replace(/\s+/g, " ")
+    .toLowerCase();
+}
+
+/**
+ * Look up a `LinkReference` definition matching `label` in the syntax tree.
+ * Per CommonMark, the first matching definition wins.
+ */
+function findReferenceUrl(state: EditorState, label: string): string | null {
+  const key = normalizeLinkLabel(label);
+  if (!key) return null;
+  let found: string | null = null;
+  syntaxTree(state).iterate({
+    enter: (ref) => {
+      if (found !== null) return false;
+      if (ref.name !== "LinkReference") return;
+      let refLabel: string | null = null;
+      let refUrl: string | null = null;
+      for (let child = ref.node.firstChild; child; child = child.nextSibling) {
+        if (child.name === "LinkLabel") refLabel = state.sliceDoc(child.from, child.to);
+        else if (child.name === "URL") refUrl = state.sliceDoc(child.from, child.to);
+      }
+      if (refLabel && refUrl && normalizeLinkLabel(refLabel) === key) {
+        found = refUrl;
+      }
+      return false;
+    },
+  });
+  return found;
+}
+
+/**
  * URL of the Markdown link under `pos`, or `null`.
  *
  * The live preview hides the `[label](url)` markup, so what a reader sees is the
- * label alone — there is no `<a>` element left to click. Both the read-only
- * preview and the sticky window therefore resolve the link from the syntax tree
- * when the click lands on it.
+ * label alone — there is no `<a>` element left to click. Both the editable
+ * editor, the read-only preview, and the sticky window therefore resolve the
+ * link from the syntax tree when the click lands on it.
+ *
+ * Covers inline links `[text](url)`, angle-bracket autolinks `<https://…>`,
+ * GFM bare `URL` nodes, and reference-style links (`[text][ref]`, `[text][]`,
+ * `[text]`). Image destinations and `LinkReference` definitions are excluded.
  */
 export function linkUrlAt(state: EditorState, pos: number): string | null {
-  for (let node: SyntaxNode | null = syntaxTree(state).resolveInner(pos, -1); node; node = node.parent) {
-    if (node.name !== "Link" && node.name !== "Autolink") continue;
-    for (let child = node.firstChild; child; child = child.nextSibling) {
-      if (child.name === "URL") return state.sliceDoc(child.from, child.to);
+  const tree = syntaxTree(state);
+  const clamped = Math.max(0, Math.min(pos, state.doc.length));
+  // Try backward first (clicking inside or at the end of a span), then forward
+  // so clicking the exact left edge of a link or bare URL still resolves.
+  for (const bias of [-1, 1] as const) {
+    for (let node: SyntaxNode | null = tree.resolveInner(clamped, bias); node; node = node.parent) {
+      if (node.name === "Image") return null;
+      if (node.name === "URL") {
+        // An image's destination is an inert asset source, and a reference
+        // definition line stays editable rather than acting as a click target.
+        if (node.parent?.name === "Image" || node.parent?.name === "LinkReference") return null;
+        return state.sliceDoc(node.from, node.to);
+      }
+      if (node.name !== "Link" && node.name !== "Autolink") continue;
+
+      let linkLabelNode: SyntaxNode | null = null;
+      let firstMark: SyntaxNode | null = null;
+      let secondMark: SyntaxNode | null = null;
+      let hasInlineParens = false;
+      for (let child = node.firstChild; child; child = child.nextSibling) {
+        if (child.name === "URL") return state.sliceDoc(child.from, child.to);
+        if (child.name === "LinkLabel") linkLabelNode = child;
+        else if (child.name === "LinkMark") {
+          if (!firstMark) firstMark = child;
+          else if (!secondMark) secondMark = child;
+          else if (state.sliceDoc(child.from, child.to) === "(") hasInlineParens = true;
+        }
+      }
+
+      if (node.name === "Link" && !hasInlineParens) {
+        const rawLabel = linkLabelNode ? state.sliceDoc(linkLabelNode.from, linkLabelNode.to) : "";
+        const label =
+          normalizeLinkLabel(rawLabel) ||
+          (firstMark && secondMark ? state.sliceDoc(firstMark.to, secondMark.from) : "");
+        if (label) return findReferenceUrl(state, label);
+      }
+      return null;
     }
-    return null;
   }
   return null;
 }

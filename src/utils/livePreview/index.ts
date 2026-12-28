@@ -3,6 +3,7 @@ import type { EditorState, Extension } from "@codemirror/state";
 import { EditorView, ViewPlugin, type DecorationSet, type ViewUpdate } from "@codemirror/view";
 import { blockAtPosition } from "../editorBlocks";
 import { tablePreview } from "./tableField";
+import { mermaidPreview } from "./mermaidField";
 import { codeFenceInfoAt } from "./codeBlock";
 import { closeCodeLanguageMenu } from "./codeLanguageMenu";
 import {
@@ -374,9 +375,10 @@ export function livePreview(config: LivePreviewConfig = {}): Extension {
       },
       { decorations: (plugin) => plugin.decorations },
     ),
-    // Tables are block replacements, which a view plugin may not provide; the
-    // field is separate for that reason, not for organisation.
+    // Tables and Mermaid diagrams are block replacements, which a view plugin
+    // may not provide; both live in dedicated state fields.
     tablePreview({ revealActiveBlock, resizable, interactive }),
+    mermaidPreview({ revealActiveBlock }),
   ];
 }
 
@@ -403,7 +405,7 @@ function previewOptions(
   range: VisibleRange | null,
   codeLanguage: CodeLanguageOptions,
 ): LivePreviewOptions {
-  return { reveal: range ?? undefined, codeLanguage };
+  return { reveal: range ?? undefined, codeLanguage, renderMermaid: true };
 }
 
 function sameRange(a: VisibleRange | null, b: VisibleRange | null): boolean {

@@ -4271,6 +4271,91 @@ div.cm-code-lang-sep {
   padding: 0.15em 0;
 }
 
+/* ---------------------------------------------------------------- */
+/* Mermaid fenced code blocks, rendered offline as sanitised SVG     */
+/* Scoped strictly to `.cm-md-mermaid-*` (never global `.mermaid`).  */
+/* ---------------------------------------------------------------- */
+.cm-md-mermaid-wrap {
+  position: relative;
+  margin: 0.45em 0;
+  padding: 0.65em 0.85em;
+  border: 1px solid var(--md-code-border, var(--color-border));
+  border-radius: 8px;
+  background-color: var(--color-bg-secondary);
+  overflow-x: auto;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.cm-md-mermaid-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 0.4em;
+  font-size: 0.78em;
+  color: var(--color-text-muted);
+  user-select: none;
+}
+
+.cm-md-mermaid-label {
+  font-family: var(--font-mono);
+  letter-spacing: 0.02em;
+}
+
+.cm-md-mermaid-btn {
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  background: var(--color-bg-primary);
+  color: var(--color-text-secondary, var(--color-text-primary));
+  padding: 1px 8px;
+  font-size: 0.95em;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.cm-md-mermaid-btn:hover {
+  color: var(--color-text-primary);
+  border-color: var(--color-accent);
+}
+
+.cm-md-mermaid-stage {
+  overflow-x: auto;
+  max-width: 100%;
+  text-align: center;
+  color: var(--color-text-muted);
+  font-size: 0.9em;
+}
+
+.cm-md-mermaid-stage > svg {
+  display: inline-block;
+  max-width: 100%;
+  height: auto;
+}
+
+.cm-md-mermaid-error-msg {
+  margin-bottom: 0.45em;
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 0.86em;
+  color: var(--color-danger, #dc2626);
+  background: color-mix(in srgb, var(--color-danger, #dc2626) 10%, transparent);
+  word-break: break-word;
+}
+
+.cm-md-mermaid-source {
+  margin: 0;
+  padding: 0.6em 0.75em;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--color-bg-primary) 72%, transparent);
+  color: var(--color-text-primary);
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+  line-height: 1.55;
+  overflow-x: auto;
+  white-space: pre;
+}
+
 .cm-md-table {
   border-collapse: collapse;
   width: 100%;

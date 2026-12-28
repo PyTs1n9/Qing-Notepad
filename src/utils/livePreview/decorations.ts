@@ -3,9 +3,11 @@ import { syntaxTree } from "@codemirror/language";
 import { Decoration, type DecorationSet } from "@codemirror/view";
 import type { SyntaxNode } from "@lezer/common";
 import { highlightRanges } from "../highlight";
+import { isExternalScheme } from "../linkScheme";
 import { ListMarkerWidget, TaskCheckboxWidget } from "./listWidget";
 import { CodeLanguageWidget } from "./codeLanguageWidget";
 import { codeFenceInfoAt } from "./codeBlock";
+import { isReplacedMermaidNode } from "./mermaidField";
 
 /**
  * Live preview (L1) decoration specs, sorted by document position.
@@ -85,6 +87,11 @@ export interface LivePreviewOptions {
     /** Label used when a fence has no language yet (`纯文本`). */
     plainText: string;
   };
+  /**
+   * Skip ordinary code-card decorations for eligible top-level `mermaid` fenced
+   * blocks because `mermaidField.ts` replaces them with diagram widgets.
+   */
+  renderMermaid?: boolean;
 }
 
 /** Inline nodes whose markers are hidden and whose content is restyled. */
@@ -299,11 +306,44 @@ function visitNode(
   switch (node.name) {
     case "FencedCode":
     case "CodeBlock":
+      if (
+        node.name === "FencedCode" &&
+        options.renderMermaid &&
+        isReplacedMermaidNode(node, state, options.reveal)
+      ) {
+        return false;
+      }
       addFencedCode(node, state, visible, options, push);
       // Token colours are a separate pass for a separate reason: they need the
       // block's text, not its markers, and they are emitted as ordinary marks so
       // the source stays coloured while the caret is inside the block.
       if (node.name === "FencedCode") addCodeHighlight(node, state, visible, push);
+      return false;
+    case "Autolink": {
+      // Only style and collapse brackets for schemes the click resolver will act on.
+      let urlChild: SyntaxNode | null = null;
+      for (let child = node.firstChild; child; child = child.nextSibling) {
+        if (child.name === "URL") urlChild = child;
+      }
+      if (urlChild && isExternalScheme(state.sliceDoc(urlChild.from, urlChild.to))) {
+        addInline(node, "cm-md-link", visible, push);
+      }
+      return false;
+    }
+    case "URL":
+      // GFM bare URLs sit directly under Paragraph/ListItem/TableCell/etc.
+      // Image destinations and LinkReference definitions keep their raw role.
+      if (
+        node.parent &&
+        node.parent.name !== "Link" &&
+        node.parent.name !== "Autolink" &&
+        node.parent.name !== "Image" &&
+        node.parent.name !== "LinkReference" &&
+        contains(visible, node.from, node.to) &&
+        isExternalScheme(state.sliceDoc(node.from, node.to))
+      ) {
+        push({ kind: "mark", from: node.from, to: node.to, className: "cm-md-link" });
+      }
       return false;
     case "Blockquote":
       addLineClasses(state, Math.max(node.from, visible.from), Math.min(node.to, visible.to), "cm-md-quote", visible, push);
