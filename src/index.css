@@ -393,6 +393,67 @@
   --color-on-warning: #33240a;
 }
 
+/* Paper — 90% black/white/grey with a single deep-red accent.
+   Surfaces and text carry no hue at all; red is reserved for accent fills,
+   links, focus rings and selection washes (the 10%). The caret is ink black
+   instead of accent: a red blinking bar is the one place the accent would
+   read as noise, so the monochrome themes declare `--color-cursor` and every
+   other theme falls back to the accent it always had. */
+.theme-paper {
+  --color-bg-primary: #ffffff;
+  --color-bg-secondary: #f2f2f2;
+  --color-bg-sidebar: #e8e8e8;
+  --color-bg-shell: #d2d2d2;
+  --color-bg-hover: #e0e0e0;
+  --color-bg-active: #cfcfcf;
+  --color-text-primary: #000000;
+  --color-text-secondary: #2b2b2b;
+  --color-text-muted: #5c5c5c;
+  --color-border: #c6c6c6;
+  --color-accent: #b3261e;
+  --color-accent-hover: #9a2019;
+  --color-accent-light: #f4e3e1;
+  --color-accent-text: #9a2019;
+  /* Semantic states join the monochrome ladder: success is an ink block and
+     warning a grey one, while danger keeps the same deep red as the accent. */
+  --color-danger: #b3261e;
+  --color-success: #1a1a1a;
+  --color-warning: #5c5c5c;
+  --color-on-accent: #ffffff;
+  --color-on-success: #ffffff;
+  --color-on-danger: #ffffff;
+  --color-on-warning: #ffffff;
+  --color-cursor: #000000;
+}
+
+/* Ink — the dark half of the same system: black ground, white ink, one
+   deep-red accent. Shares every dark-ground surface override with
+   `.theme-dark` through `:is()` below. */
+.theme-ink {
+  --color-bg-primary: #0b0b0b;
+  --color-bg-secondary: #171717;
+  --color-bg-sidebar: #111111;
+  --color-bg-shell: #000000;
+  --color-bg-hover: #202020;
+  --color-bg-active: #2b2b2b;
+  --color-text-primary: #ffffff;
+  --color-text-secondary: #d4d4d4;
+  --color-text-muted: #a3a3a3;
+  --color-border: #333333;
+  --color-accent: #e5534b;
+  --color-accent-hover: #ef6a60;
+  --color-accent-light: #2c1613;
+  --color-accent-text: #ef6a60;
+  --color-danger: #e5534b;
+  --color-success: #ffffff;
+  --color-warning: #a3a3a3;
+  --color-on-accent: #000000;
+  --color-on-success: #000000;
+  --color-on-danger: #000000;
+  --color-on-warning: #000000;
+  --color-cursor: #ffffff;
+}
+
 /* ------------------------------------------------------------------ */
 /* Workspace shell — floating cards over a gutter                      */
 /* Every geometry value is also written inline by App.tsx; these are the */
@@ -533,6 +594,22 @@
    would win. */
 :root.theme-dark {
   --code-token-hue: 100%;
+}
+
+/* Paper and ink carry the red accent through code as well: at 100% the syntax
+   tokens read black / grey / red instead of mixing the hue back into the ink. */
+:root.theme-paper,
+:root.theme-ink {
+  --code-token-hue: 100%;
+}
+
+/* Same cascade tie as `--code-token-hue`: the palette blocks sit above `:root`,
+   so a `--paper-grain` declared there loses to the default below and the quiet
+   grain never applied. Restating it here lets the dark-ground variant win; ink
+   shares the dark ground and needs the same quieter tile. */
+:root.theme-dark,
+:root.theme-ink {
+  --paper-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.022'/%3E%3C/svg%3E");
 }
 
 /* Both breakpoints currently carry the same 6px rhythm, so this block is a
@@ -701,7 +778,7 @@
 }
 
 /* A dark shadow is invisible on a dark gutter: lift the edge instead. */
-.theme-dark .shell-box {
+:is(.theme-dark, .theme-ink) .shell-box {
   border-color: color-mix(in srgb, var(--color-border) 92%, transparent);
   box-shadow:
     inset 0 1px color-mix(in srgb, #fff 5%, transparent),
@@ -846,7 +923,7 @@
 
 /* A black drop shadow is invisible on #1a1b1e, so the dark theme reads depth
    from a lit top edge plus a deeper, tighter shadow. */
-.theme-dark .canvas-pill {
+:is(.theme-dark, .theme-ink) .canvas-pill {
   box-shadow:
     inset 0 1px 0 color-mix(in srgb, #fff 5%, transparent),
     0 8px 20px -14px #000;
@@ -913,7 +990,7 @@
    2.7-3.0 hairline and the 3.6 selection ring. So: one side lit, both themes.
    Light reads as a groove (line darker than the fill), dark as a seam (line
    lighter) — the direction is not promised to match, the readability is. */
-.theme-dark .canvas-seg-rule {
+:is(.theme-dark, .theme-ink) .canvas-seg-rule {
   box-shadow: 1px 0 0 color-mix(in srgb, #fff 18%, transparent);
 }
 
@@ -1641,7 +1718,7 @@
   width: var(--canvas-rail-w-open);
 }
 
-.theme-dark .canvas-switcher-panel {
+:is(.theme-dark, .theme-ink) .canvas-switcher-panel {
   box-shadow:
     inset 0 1px 0 color-mix(in srgb, #fff 5%, transparent),
     0 10px 24px -16px #000;
@@ -1921,7 +1998,7 @@
    gutter colour, 55% of it lands one step under the panel (measured #17181b
    against #25262a, Δ 1.18 — the light themes measure Δ 1.18-1.22 with ink).
    Invariant, not a number: every theme has to be checked for *direction*. */
-.theme-dark {
+:is(.theme-dark, .theme-ink) {
   --rail-well: color-mix(in srgb, var(--color-bg-shell) 55%, transparent);
 }
 
@@ -1930,13 +2007,13 @@
    light themes' 45%, which would turn the square into a white sticker. The
    raised state's top highlight drops to 20% for the same reason: at 55% it
    doubles up with the accent ring into two concentric lines. */
-.theme-dark .canvas-row__mark {
+:is(.theme-dark, .theme-ink) .canvas-row__mark {
   box-shadow:
     inset 0 1px 2px color-mix(in srgb, #000 55%, transparent),
     inset 0 -1px 0 color-mix(in srgb, #fff 8%, transparent);
 }
 
-.theme-dark .canvas-row--active .canvas-row__mark {
+:is(.theme-dark, .theme-ink) .canvas-row--active .canvas-row__mark {
   box-shadow:
     inset 0 0 0 1px var(--rail-ring),
     inset 0 1px 0 color-mix(in srgb, #fff 20%, transparent),
@@ -2479,8 +2556,8 @@ body.note-window-body {
 
 /* A dialog panel with a hairline highlight on dark grounds, where the shadow
    alone cannot separate the panel from the scrim. */
-.theme-dark .app-modal-panel,
-.theme-dark .todo-modal-panel {
+:is(.theme-dark, .theme-ink) .app-modal-panel,
+:is(.theme-dark, .theme-ink) .todo-modal-panel {
   box-shadow:
     inset 0 1px 0 color-mix(in srgb, #fff 6%, transparent),
     0 1px 2px color-mix(in srgb, #000 40%, transparent),
@@ -3010,7 +3087,7 @@ li:has(> p:first-child > .markdown-task-checkbox:checked) {
   font-size: var(--text-compact);
   line-height: 1.5;
   cursor: text;
-  caret-color: var(--color-accent-text);
+  caret-color: var(--color-cursor, var(--color-accent-text));
   word-break: break-word;
 }
 

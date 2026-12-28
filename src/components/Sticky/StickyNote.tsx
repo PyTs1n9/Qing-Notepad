@@ -47,7 +47,7 @@ const stickyEditorTheme = EditorView.theme({
     lineHeight: "1.6",
     overflow: "auto",
   },
-  ".cm-content": { padding: "0", caretColor: "var(--color-accent-text)" },
+  ".cm-content": { padding: "0", caretColor: "var(--color-cursor, var(--color-accent-text))" },
   ".cm-line": { padding: "0" },
   "&.cm-focused": { outline: "none" },
   ".cm-selectionBackground, &.cm-focused .cm-selectionBackground": {

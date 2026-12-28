@@ -51,6 +51,7 @@
 | `decisions-glass-blur.md` | 磨砂"滑块没反应"四轮排查的最终结论（含构建期前缀折叠） | 动 blur/saturate、或怀疑磨砂失效 | 4.2 KB |
 | `decisions-ui-polish.md` | **0.6.2 结论唯一真源**：前景 token、动效三曲线、滚动条、字体闸门、sash 三版定稿 | 改主题色 / 动效 / 滚动条 / 空态 | 15.9 KB |
 | `decisions-colour-contrast.md` | 拆 `--color-accent`（填充）与 `--color-accent-text`（文字），muted 重定、审计扩到五组口径 | 改任何颜色 token、扩审计 | 9.6 KB |
+| `decisions-mono-themes.md` | 黑白主题「纸白 / 墨黑」：90% 黑白 + 10% 信号红、新主题内光标为纯黑/纯白（`--color-cursor`）、暗底规则共用 | 加内置主题、改主题光标或黑白配色时 | 5.3 KB |
 | `decisions-workspace-dashboard.md` | 工作台默认停概览、四块只读统计、子窗口统一 `ModalShell`、概览设计语言推广 | 动工作台 / 任何弹窗壳 | 19.7 KB |
 
 ### 2.2 功能模块

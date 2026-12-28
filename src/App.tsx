@@ -332,7 +332,7 @@ export default function App() {
         }
         if (savedFonts.length > 0) loadFontsState(savedFonts);
         loadSettingsState(savedSettings as {
-          theme?: "dark" | "blue" | "yellow" | "green" | "custom";
+          theme?: "dark" | "blue" | "yellow" | "green" | "paper" | "ink" | "custom";
           lang?: "zh" | "en";
           customColors?: CustomColors | null;
           customBackground?: string | null;

@@ -1,6 +1,6 @@
 import { create } from "zustand";
 
-export type ThemeType = "dark" | "blue" | "yellow" | "green" | "custom";
+export type ThemeType = "dark" | "blue" | "yellow" | "green" | "paper" | "ink" | "custom";
 export type LangType = "zh" | "en";
 export type AutoSaveInterval = 0 | 10000 | 30000 | 60000;
 
@@ -168,6 +168,8 @@ export const THEME_COLORS: Record<Exclude<ThemeType, "custom">, CustomColors> = 
   blue: { bgPrimary: "#f0f4f8", bgSecondary: "#e2e8f0", bgSidebar: "#dbe4ef", textPrimary: "#1e293b", accent: "#2563eb" },
   yellow: { bgPrimary: "#faf6ec", bgSecondary: "#f2ecdc", bgSidebar: "#ebe5d2", textPrimary: "#4a4030", accent: "#c4a24a" },
   green: { bgPrimary: "#f4faf6", bgSecondary: "#e8f2ec", bgSidebar: "#deeadf", textPrimary: "#2a4a38", accent: "#4aaa6a" },
+  paper: { bgPrimary: "#ffffff", bgSecondary: "#f2f2f2", bgSidebar: "#e8e8e8", textPrimary: "#000000", accent: "#b3261e" },
+  ink: { bgPrimary: "#0b0b0b", bgSecondary: "#171717", bgSidebar: "#111111", textPrimary: "#ffffff", accent: "#e5534b" },
 };
 
 interface SettingsState {

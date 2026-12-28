@@ -70,8 +70,8 @@ check("P0-1a", "@theme 定义四个 on-* 前景色", () => {
   return true;
 });
 
-check("P0-1b", "四个主题各自覆盖四个 on-* 前景色", () => {
-  for (const theme of ["blue", "dark", "yellow", "green"]) {
+check("P0-1b", "六个主题各自覆盖四个 on-* 前景色", () => {
+  for (const theme of ["blue", "dark", "yellow", "green", "paper", "ink"]) {
     const start = css.indexOf(`.theme-${theme} {`);
     const body = css.slice(start, css.indexOf("}", start));
     for (const kind of ["accent", "success", "danger", "warning"]) {
@@ -143,7 +143,7 @@ check("P0-3", "启动底色：命令 + setup 读取 + 前端只写变化值", ()
 check("P1-1", "双层阴影 + 暗底内高光 + 拖拽期降级", () => {
   const box = css.slice(css.indexOf(".shell-box {"), css.indexOf(".shell-box {") + 600);
   if ((box.match(/color-mix\(in srgb, #000/g) ?? []).length < 2) throw new Error("shell-box 不是双层阴影");
-  if (!/\.theme-dark \.shell-box\s*{[^}]*inset 0 1px/.test(css.replace(/\n/g, " "))) throw new Error("暗色主题缺少 inset 高光");
+  if (!/:is\(\.theme-dark, \.theme-ink\) \.shell-box\s*{[^}]*inset 0 1px/.test(css.replace(/\n/g, " "))) throw new Error("暗色主题缺少 inset 高光");
   if (!css.includes(".app-root.sidebar-resizing .shell-box")) throw new Error("拖拽期降级被删除");
   return true;
 });
@@ -158,6 +158,7 @@ check("P1-2", "纸纹只画在 ::before，且仅在无壁纸时启用", () => {
   const glassOff = css.slice(css.indexOf('[data-glass="off"]'), css.indexOf('[data-glass="off"]') + 300);
   if (glassOff.includes("background-image")) throw new Error("磨砂关闭时误删纸纹");
   if (!/\.theme-dark\s*{[^}]*--paper-grain:/s.test(css)) throw new Error("暗色纸纹变体缺失");
+  if (!/:root\.theme-ink\s*{[^}]*--paper-grain:/s.test(css)) throw new Error("墨黑纸纹变体缺失");
   return true;
 });
 

@@ -497,7 +497,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
 
   const themes: {
     value: ThemeType;
-    labelKey: "darkTheme" | "blueTheme" | "yellowTheme" | "greenTheme";
+    labelKey: "darkTheme" | "blueTheme" | "yellowTheme" | "greenTheme" | "paperTheme" | "inkTheme";
     preview: string;
     accent: string;
   }[] = [
@@ -505,6 +505,8 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
     { value: "blue", labelKey: "blueTheme", preview: "#f0f4f8", accent: "#2563eb" },
     { value: "yellow", labelKey: "yellowTheme", preview: THEME_COLORS.yellow.bgPrimary, accent: THEME_COLORS.yellow.accent },
     { value: "green", labelKey: "greenTheme", preview: THEME_COLORS.green.bgPrimary, accent: THEME_COLORS.green.accent },
+    { value: "paper", labelKey: "paperTheme", preview: THEME_COLORS.paper.bgPrimary, accent: THEME_COLORS.paper.accent },
+    { value: "ink", labelKey: "inkTheme", preview: THEME_COLORS.ink.bgPrimary, accent: THEME_COLORS.ink.accent },
   ];
 
   const langs: { value: LangType; labelKey: "chinese" | "english" }[] = [
@@ -1084,7 +1086,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                       <Palette size={16} className="text-accent-text" />
                       <h3 className="text-sm font-medium text-text-primary">{t(lang, "themeColor")}</h3>
                     </div>
-                    <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+                    <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
                       {themes.map((item) => (
                         <button
                           key={item.value}

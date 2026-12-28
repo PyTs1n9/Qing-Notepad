@@ -62,6 +62,8 @@ const themes = {
   dark: { ...base, ...readBlock(".theme-dark {") },
   yellow: { ...base, ...readBlock(".theme-yellow {") },
   green: { ...base, ...readBlock(".theme-green {") },
+  paper: { ...base, ...readBlock(".theme-paper {") },
+  ink: { ...base, ...readBlock(".theme-ink {") },
 };
 
 const channels = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));

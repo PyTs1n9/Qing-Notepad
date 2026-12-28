@@ -1,6 +1,14 @@
 import type { ThemeType, CustomColors } from "@/stores/settingsStore";
 
-const THEME_CLASSES = ["theme-dark", "theme-blue", "theme-yellow", "theme-green", "theme-custom"] as const;
+const THEME_CLASSES = [
+  "theme-dark",
+  "theme-blue",
+  "theme-yellow",
+  "theme-green",
+  "theme-paper",
+  "theme-ink",
+  "theme-custom",
+] as const;
 
 const CUSTOM_PROPS = [
   "--color-bg-primary",

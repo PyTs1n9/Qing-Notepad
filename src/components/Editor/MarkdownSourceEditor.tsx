@@ -236,7 +236,10 @@ const noteEditorTheme = EditorView.theme({
     backgroundColor: "color-mix(in srgb, var(--color-accent) 34%, transparent) !important",
   },
   ".cm-cursor": {
-    borderLeftColor: "var(--color-accent)",
+    // `--color-cursor` is only declared by the monochrome themes, where the
+    // blinking caret is ink black/white rather than the accent; the fallback
+    // keeps every other preset on the accent it has always used.
+    borderLeftColor: "var(--color-cursor, var(--color-accent))",
     borderLeftWidth: "2px",
   },
   ".cm-placeholder": {
