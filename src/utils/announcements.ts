@@ -194,7 +194,7 @@ function asText(value: unknown): string {
  * resolves reference-style images and bracketed destinations that no string
  * rewrite can see, so `stripAnnouncementImages` runs on the produced HTML too.
  */
-function stripImages(text: string): string {
+export function stripImages(text: string): string {
   return text
     .replace(MARKDOWN_IMAGE_PATTERN, (_match, alt: string) => alt.trim())
     .replace(HTML_IMAGE_PATTERN, "")

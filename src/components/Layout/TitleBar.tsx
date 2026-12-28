@@ -207,8 +207,8 @@ export default function TitleBar({
           <button
             className="group mr-1 flex h-8 w-8 items-center justify-center rounded-md transition-all duration-150 hover:bg-bg-hover"
             onClick={() => setIsChangelogOpen(true)}
-            title={t(lang, "announcementButton")}
-            aria-label={t(lang, "announcementButton")}
+            title={t(lang, "helpChangelog")}
+            aria-label={t(lang, "helpChangelog")}
           >
             <span className="relative flex h-4 w-4 items-center justify-center">
               <Megaphone size={14} strokeWidth={2} className="text-text-muted transition-colors group-hover:text-text-primary" />

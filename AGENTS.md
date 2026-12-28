@@ -238,34 +238,44 @@ the version bump. None of them reads the others, so skipping one produces a visi
 | Place | Consumed by | When it takes effect |
 | --- | --- | --- |
 | `.github/workflows/release.yml` → `releaseBody` | the GitHub Release page | tag build (CI) |
-| `UPDATE.md` (repo root) | `updater-manifest.mjs --notes-file UPDATE.md` → `notes` in both manifests → the in-app update card | tag build (CI) |
-| `announcements.json` (repo root) | the remote feed behind the announcement board / changelog dialog | immediately on push to `main` (Gitee raw) |
+| `UPDATE.md` (repo root) | `updater-manifest.mjs --notes-file UPDATE.md` → `notes` in both manifests → the update card's default entry | tag build (CI) |
+| `changelog.json` (repo root) | the version-history feed behind the changelog dialog and the update card's version dropdown | immediately on push to `main` (Gitee raw); bundled snapshot only after a release |
+
+`announcements.json` (repo root) is reserved for **notices** (`notice` / `maintenance` /
+`critical`): version notes moved to `changelog.json` (decisions-changelog.md D2), so a release
+does not touch it unless there is an actual notice to publish.
 
 Rules:
 
-1. **The body text must match across the three.** The announcement may add one sentence about
-   where the update entry lives; it must not describe features the other two omit.
-2. **`announcements.json` gets a new item, never an edit of a shipped one.** `id` is the
-   read/dismiss key, so editing an existing entry is invisible to everyone who dismissed it.
-   Use `YYYY-MM-DD-vX-Y-Z`, put the item at the **front** of `items` (parsing slices to 20
-   before sorting), and set `publishedAt` to the real **UTC** release time — local time minus
-   the offset, not the wall clock.
-3. **`UPDATE.md` and `releaseBody` are frozen at tag time.** Fixing them after a release means
+1. **The body text must match across the three.** The changelog entry carries `title` and
+   `body` in both `zh` and `en`; the English side is a translation of `UPDATE.md`, not a
+   different description.
+2. **`changelog.json` gets a new item, never an edit of a shipped one.** Put `{ "tag":
+   "vX.Y.Z", "version": "X.Y.Z", "date": "YYYY-MM-DD", "title": {zh,en}, "body": {zh,en},
+   "url": "https://github.com/PyTs1n9/Qing-Notepad/releases/tag/vX.Y.Z" }` at the **front** of
+   `items` (parsing slices to 60, then sorts by version), with `date` = release day in UTC+8
+   and each `body` ≤ 8 KB.
+3. **`announcements.json` keeps its old rules when a notice is actually published:** new item
+   at the front of `items`, `id` = `YYYY-MM-DD-vX-Y-Z` (read/dismiss key, never edit a shipped
+   item), `publishedAt` = real **UTC** release time - local time minus the offset, not the
+   wall clock.
+4. **`UPDATE.md` and `releaseBody` are frozen at tag time.** Fixing them after a release means
    re-uploading release assets, not editing the source.
-4. **`announcements.json` is not tagged content.** Pushing it to `main` reaches every installed
-   client within the 1h cache window, with no release required. Use this for corrections.
+5. **`changelog.json` and `announcements.json` are not tagged content.** Pushing them to `main`
+   reaches every installed client within the 1h cache window, with no release required. Use
+   this for corrections.
 
 Checklist before tagging (all three must print `ok`):
 
 ```bash
-node -e "const v=require('./package.json').version.replace(/\./g,'-');const j=require('./announcements.json');console.log(j.items.some(i=>i.id.endsWith('v'+v))?'announcement ok':'MISSING announcement')"
+node -e "const v=require('./package.json').version;const j=require('./changelog.json');console.log(j.items.some(i=>i.tag==='v'+v)?'changelog ok':'MISSING changelog')"
 grep -q '## 本次更新' .github/workflows/release.yml && echo 'releaseBody ok'
 test -s UPDATE.md && echo 'UPDATE.md ok'
 ```
 
 An empty or one-line `UPDATE.md` (for example `修复已知问题`) is allowed only when it is also
-what the other two say. Any release that reuses an older version's notes (v0.9.2 did) must copy
-the full text, not a summary of it.
+what the `changelog.json` entry says. Any release that reuses an older version's notes (v0.9.2
+did) must copy the full text, not a summary of it.
 
 ## Release Runbook (Trigger: 「开始发行最新版vX.Y.Z」)
 

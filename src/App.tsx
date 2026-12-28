@@ -82,6 +82,7 @@ import { alertDialog } from "@/stores/dialogStore";
 import { openTileWindow } from "@/utils/tile";
 import { applyShortcuts } from "@/utils/shortcutManager";
 import { refreshAnnouncements } from "@/utils/announcements";
+import { refreshChangelog } from "@/utils/changelog";
 import { exportNoteFile } from "@/utils/exportNote";
 import { NOTE_WINDOW_APPEARANCE_EVENT, NOTE_WINDOW_RETURN_EVENT } from "@/utils/noteWindow";
 import { PASSWORD_RECOVERY_REDIRECT_URL } from "@/utils/supabase";
@@ -686,14 +687,16 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [initialized]);
 
-  // Announcement feed, idle pass - trigger (2) of decision D4: one attempt three
-  // seconds after the first paint, never part of `init()`. The login dialog is
-  // trigger (1) and shares the same single-flight, cooldown and TTL, so whichever
-  // runs first performs the request and the other one is a no-op.
+  // Announcement + changelog feeds, idle pass - trigger (2) of decision D4:
+  // one attempt three seconds after the first paint, never part of `init()`.
+  // Both feeds share the switch, the 1h TTL and the single-flight pattern;
+  // each module keeps its own cooldown, so whichever surface opens first
+  // performs the request and the idle pass becomes a no-op.
   useEffect(() => {
     if (!initialized || !announcementsEnabled) return;
     const timer = window.setTimeout(() => {
       void refreshAnnouncements(lang);
+      void refreshChangelog(lang);
     }, 3_000);
     return () => window.clearTimeout(timer);
   }, [initialized, announcementsEnabled, lang]);

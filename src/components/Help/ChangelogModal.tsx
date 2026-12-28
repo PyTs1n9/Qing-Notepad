@@ -1,16 +1,17 @@
-import { useEffect, useState } from "react";
-import { Megaphone, RefreshCw } from "lucide-react";
+import { useCallback, useEffect, useState, type MouseEvent } from "react";
+import { ExternalLink, Megaphone } from "lucide-react";
 import { useSettingsStore } from "@/stores/settingsStore";
-import { t } from "@/utils/i18n";
+import { t, tWithParams } from "@/utils/i18n";
 import {
-  getCachedAnnouncements,
-  getSnapshotAnnouncements,
-  isAnnouncementRefreshThrottled,
-  refreshAnnouncements,
-  type AnnouncementViewItem,
-} from "@/utils/announcements";
+  getCachedChangelog,
+  getSnapshotChangelog,
+  refreshChangelog,
+  type ChangelogViewItem,
+} from "@/utils/changelog";
+import { isAllowedAnnouncementUrl, stripAnnouncementImages } from "@/utils/announcements";
+import { renderMarkdown } from "@/utils/markdown";
+import { handleExternalLinkClick, openInDefaultBrowser } from "@/utils/externalLinks";
 import ModalShell from "@/components/Layout/ModalShell";
-import AnnouncementBoard from "@/components/Auth/AnnouncementBoard";
 import PanelErrorBoundary from "@/components/PanelErrorBoundary";
 
 interface ChangelogModalProps {
@@ -19,37 +20,35 @@ interface ChangelogModalProps {
 }
 
 /**
- * Changelog / announcements as a first-class entry (Help → Changelog).
+ * Release history: a version list on the left, the selected tag's notes on
+ * the right (decisions-changelog.md D3).
  *
- * A user who never opens the login dialog would otherwise never see an
- * announcement (D9), so the same board is reachable from the help menu. The
- * loading order is the same three layers as the login dialog: snapshot first
- * (synchronous, so the dialog is never empty on open), then the disk cache, then
- * the network. Nothing is awaited before the first paint.
+ * The data source is `utils/changelog.ts` with the same three runtime layers
+ * as the announcement board - bundled snapshot first (synchronous, so the
+ * dialog is never empty on open), then the disk cache, then the network.
+ * Nothing is awaited before the first paint.
+ *
+ * No read marks and no dismissals: this is an archive, not a notice board.
  */
 export default function ChangelogModal({ open, onClose }: ChangelogModalProps) {
   const lang = useSettingsStore((state) => state.lang);
-  const announcementsEnabled = useSettingsStore((state) => state.announcementsEnabled);
-  const [items, setItems] = useState<AnnouncementViewItem[]>([]);
-  const [refreshing, setRefreshing] = useState(false);
-  /**
-   * What the footer says about the last manual attempt. `upToDate` is the honest
-   * answer for the common case: the source has a 1h soft TTL and a 1h hard
-   * cooldown, so a click within the hour is not a failure, it is a no-op.
-   */
-  const [refreshNote, setRefreshNote] = useState<"none" | "upToDate" | "failed">("none");
+  const [items, setItems] = useState<ChangelogViewItem[]>([]);
+  const [selectedTag, setSelectedTag] = useState<string | null>(null);
+  /** HTML of the selected body, tagged with the version it was rendered for. */
+  const [rendered, setRendered] = useState<{ tag: string; html: string } | null>(null);
 
   useEffect(() => {
     if (!open) return;
     let cancelled = false;
-    setRefreshNote("none");
-    setItems(getSnapshotAnnouncements(lang));
-    void getCachedAnnouncements(lang).then((cached) => {
-      // An empty result means "no cache", not "nothing to announce": it must not
+    setSelectedTag(null);
+    setRendered(null);
+    setItems(getSnapshotChangelog(lang));
+    void getCachedChangelog(lang).then((cached) => {
+      // An empty result means "no cache", not "nothing to show": it must not
       // wipe the snapshot that is already on screen.
       if (!cancelled && cached.length > 0) setItems(cached);
     });
-    void refreshAnnouncements(lang).then((next) => {
+    void refreshChangelog(lang).then((next) => {
       if (!cancelled && next) setItems(next);
     });
     return () => {
@@ -57,72 +56,144 @@ export default function ChangelogModal({ open, onClose }: ChangelogModalProps) {
     };
   }, [open, lang]);
 
+  const selected = items.find((item) => item.tag === selectedTag) ?? items[0] ?? null;
+  const selectedBody = selected?.body ?? "";
+  const selectedTagValue = selected?.tag ?? "";
+
+  useEffect(() => {
+    if (!open || !selectedTagValue || !selectedBody) return;
+    let cancelled = false;
+    void renderMarkdown(selectedBody)
+      .then((output) => {
+        if (cancelled) return;
+        // `renderMarkdown` keeps https images, so the produced HTML is filtered
+        // again - the same second gate the announcement board applies.
+        setRendered({ tag: selectedTagValue, html: stripAnnouncementImages(output) });
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [open, selectedTagValue, selectedBody]);
+
+  const handleBodyClick = useCallback((event: MouseEvent<HTMLDivElement>) => {
+    const anchor = (event.target as Element | null)?.closest("a[href]");
+    if (!anchor) return;
+    const href = anchor.getAttribute("href") ?? "";
+    if (isAllowedAnnouncementUrl(href)) {
+      handleExternalLinkClick(event);
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+  }, []);
+
   if (!open) return null;
 
-  const handleRefresh = async () => {
-    // Asked before the call, not inferred from its result: a throttled refresh
-    // and a failed one both resolve to `null`, and only the second one deserves
-    // a "couldn't load" caption.
-    if (isAnnouncementRefreshThrottled()) {
-      setRefreshNote("upToDate");
-      return;
-    }
-
-    setRefreshing(true);
-    setRefreshNote("none");
-    const next = await refreshAnnouncements(lang);
-    setRefreshing(false);
-    if (next) {
-      setItems(next);
-      setRefreshNote("upToDate");
-      return;
-    }
-    // A real attempt that produced nothing: silent while a list is on screen
-    // (D7 keeps network failures quiet), a caption only when the panel is empty.
-    setRefreshNote(items.length === 0 ? "failed" : "none");
-  };
+  const html = rendered && rendered.tag === selected?.tag ? rendered.html : "";
+  const selectedUrl = selected?.url ?? null;
 
   return (
     <ModalShell
       onClose={onClose}
       title={t(lang, "helpChangelog")}
-      description={t(lang, "announcementTitle")}
+      description={
+        items.length > 0
+          ? tWithParams(lang, "changelogSubtitle", { count: items.length })
+          : t(lang, "changelogEmpty")
+      }
       icon={<Megaphone size={16} />}
       size="xl"
-      footer={(
-        <div className="flex items-center gap-2">
-          {refreshNote !== "none" && (
-            <span className="text-xs leading-4 text-text-muted">
-              {t(lang, refreshNote === "failed" ? "announcementLoadFailed" : "announcementUpToDate")}
-            </span>
-          )}
-          {/*
-            Not disabled while throttled: `isAnnouncementRefreshThrottled()` is
-            read at render time, so a disabled button would (a) look broken with
-            no explanation right after the on-open refresh succeeded and (b) never
-            re-enable itself, because nothing re-renders when the cooldown lapses.
-            Leaving it clickable routes the click into `handleRefresh`, which is
-            where "up to date" comes from - the caption is the explanation.
-          */}
-          <button
-            type="button"
-            onClick={() => void handleRefresh()}
-            disabled={refreshing || !announcementsEnabled}
-            title={t(lang, "announcementRefresh")}
-            className="flex h-8 items-center justify-center gap-1.5 rounded-lg border border-border px-3 text-xs text-text-secondary transition-colors hover:bg-bg-hover hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <RefreshCw size={13} className={refreshing ? "animate-spin" : undefined} />
-            {refreshing ? t(lang, "announcementRefreshing") : t(lang, "announcementRefresh")}
-          </button>
-        </div>
-      )}
+      scrollBody={false}
     >
-      <div className="space-y-3">
-        <PanelErrorBoundary lang={lang}>
-          {/* Full width, no height cap: the shell already scrolls the body. */}
-          <AnnouncementBoard lang={lang} items={items} variant="inline" />
-        </PanelErrorBoundary>
-      </div>
+      <PanelErrorBoundary lang={lang}>
+        <div className="flex h-[min(62vh,520px)] min-h-0">
+          <nav
+            aria-label={t(lang, "changelogVersionLabel")}
+            className="w-44 flex-shrink-0 overflow-y-auto border-r border-border bg-bg-sidebar/20 py-1.5"
+          >
+            {items.map((item) => {
+              const active = selected?.tag === item.tag;
+              return (
+                <button
+                  key={item.tag}
+                  type="button"
+                  onClick={() => setSelectedTag(item.tag)}
+                  aria-current={active ? "true" : undefined}
+                  className={`flex w-full flex-col items-start px-3 py-2 text-left transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out)] ${
+                    active ? "bg-bg-active" : "hover:bg-bg-hover"
+                  }`}
+                >
+                  <span className="flex items-center gap-1.5">
+                    <span
+                      className={`text-xs font-semibold ${
+                        active ? "text-text-primary" : "text-text-secondary"
+                      }`}
+                    >
+                      {item.tag}
+                    </span>
+                    {item.isCurrent && (
+                      <span className="rounded bg-accent-light px-1 py-px text-2xs font-medium leading-none text-accent-text">
+                        {t(lang, "changelogCurrent")}
+                      </span>
+                    )}
+                  </span>
+                  {item.date && (
+                    <span className="mt-0.5 text-2xs leading-4 text-text-muted">{item.date}</span>
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+
+          <section className="min-w-0 flex-1 overflow-y-auto px-4 py-4" onClick={handleBodyClick}>
+            {selected ? (
+              <>
+                <h3 className="break-words text-sm font-semibold leading-5 text-text-primary">
+                  {selected.title}
+                </h3>
+                {selected.date && (
+                  <p className="mt-1 text-2xs leading-4 text-text-muted">
+                    {selected.date}
+                    {selected.isCurrent ? ` · ${t(lang, "changelogCurrent")}` : ""}
+                  </p>
+                )}
+
+                {html ? (
+                  <div
+                    className="compact-markdown markdown-preview mt-3 text-text-secondary
+                      [&_a]:text-accent-text [&_a]:underline
+                      [&_code]:rounded [&_code]:bg-bg-secondary [&_code]:px-1 [&_code]:py-0.5
+                      [&_strong]:font-semibold [&_strong]:text-text-primary"
+                    dangerouslySetInnerHTML={{ __html: html }}
+                  />
+                ) : selected.body ? (
+                  // Markdown is async; the raw text is not shown in the meantime
+                  // because it would reflow a frame later.
+                  <div className="mt-3 space-y-1.5" aria-hidden="true">
+                    <div className="h-3 w-3/4 animate-pulse rounded bg-bg-active/60" />
+                    <div className="h-3 w-full animate-pulse rounded bg-bg-active/60" />
+                    <div className="h-3 w-2/3 animate-pulse rounded bg-bg-active/60" />
+                  </div>
+                ) : null}
+
+                {selectedUrl && (
+                  <button
+                    type="button"
+                    onClick={() => void openInDefaultBrowser(selectedUrl)}
+                    className="mt-4 inline-flex items-center gap-1.5 rounded-md border border-border bg-bg-primary px-2 py-1 text-xs font-medium text-accent-text transition-colors duration-[var(--dur-fast)] ease-[var(--ease-out)] hover:bg-bg-hover"
+                  >
+                    {t(lang, "changelogViewRelease")}
+                    <ExternalLink size={10} className="flex-shrink-0" />
+                  </button>
+                )}
+              </>
+            ) : (
+              <p className="text-xs leading-5 text-text-muted">{t(lang, "changelogEmpty")}</p>
+            )}
+          </section>
+        </div>
+      </PanelErrorBoundary>
     </ModalShell>
   );
 }

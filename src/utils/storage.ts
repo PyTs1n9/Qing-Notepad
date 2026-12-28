@@ -2178,3 +2178,78 @@ async function saveAnnouncementMarks(
     // Best effort: a lost mark only re-shows a read dot or one announcement.
   }
 }
+
+// --- Changelog feed (disk cache) ---
+//
+// Same shape and the same best-effort contract as the announcement cache, but
+// a separate directory: the changelog is an append-only archive with its own
+// size ceiling (decisions-changelog.md D2), so it must never share a file with
+// the announcement feed that can evict it.
+const CHANGELOG_DIR = "changelog";
+const CHANGELOG_CACHE_FILE = "cache.json";
+const CHANGELOG_SCHEMA_VERSION = 1;
+
+export interface StoredChangelogCache {
+  schemaVersion: number;
+  /** Epoch ms of the fetch that produced `items`; TTL is a relative difference. */
+  fetchedAt: number;
+  etag: string | null;
+  /** Validated feed items, not the raw payload - see `utils/changelog.ts`. */
+  items: unknown[];
+}
+
+function isStoredChangelogCache(value: unknown): value is StoredChangelogCache {
+  if (typeof value !== "object" || value === null) return false;
+  const record = value as Record<string, unknown>;
+  return record.schemaVersion === CHANGELOG_SCHEMA_VERSION
+    && Array.isArray(record.items)
+    && typeof record.fetchedAt === "number"
+    && Number.isFinite(record.fetchedAt);
+}
+
+async function ensureChangelogDir(): Promise<string> {
+  const dir = await join(await getDataRoot(), CHANGELOG_DIR);
+  // Same rule as announcements: creating this subdirectory is fine, recreating
+  // the data *root* is not.
+  await ensureDirectory(dir);
+  return dir;
+}
+
+export async function loadChangelogCache(): Promise<StoredChangelogCache | null> {
+  try {
+    const dir = await ensureChangelogDir();
+    const path = await join(dir, CHANGELOG_CACHE_FILE);
+    if (!(await exists(path))) return null;
+
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(await readTextFile(path)) as unknown;
+    } catch {
+      await remove(path).catch(() => undefined);
+      return null;
+    }
+
+    if (!isStoredChangelogCache(parsed)) {
+      await remove(path).catch(() => undefined);
+      return null;
+    }
+    return {
+      schemaVersion: parsed.schemaVersion,
+      fetchedAt: parsed.fetchedAt,
+      etag: typeof parsed.etag === "string" ? parsed.etag : null,
+      items: parsed.items,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function saveChangelogCache(cache: StoredChangelogCache): Promise<void> {
+  try {
+    const dir = await ensureChangelogDir();
+    const path = await join(dir, CHANGELOG_CACHE_FILE);
+    await writeTextFile(path, JSON.stringify(cache, null, 2));
+  } catch {
+    // Not user-visible: the in-memory copy and the snapshot still render.
+  }
+}

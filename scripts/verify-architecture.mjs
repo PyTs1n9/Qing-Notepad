@@ -222,6 +222,7 @@ const UTILS_TO_STORES_WHITELIST = new Map([
   ["src/utils/canvasTile.ts", "画布平铺几何要读 gridSize / 网格背景设置（值导入）"],
   ["src/utils/tile.ts", "同上，便签平铺的尺寸与配色来自设置（值导入）"],
   ["src/utils/announcements.ts", "通告栏文案与兜底内容按语言/主题出（值导入 + LangType）"],
+  ["src/utils/changelog.ts", "更新日志文案按语言出、刷新开关读 announcementsEnabled（值导入 + LangType），与 announcements.ts 同形态"],
   ["src/utils/noteDeletion.ts", "删除后需要同步 noteStore 内存列表（值导入，回收站入口）"],
   ["src/utils/storage.ts", "落盘层要读 trashRetentionDays 与 AI 端点设置（值导入）；已知倒置，见 docs/decisions-architecture-layering.md 契约 1"],
   ["src/utils/graph/graphSync.ts", "同步进度要写回 graphStore（值导入），图谱侧既有形态，见 decisions-knowledge-graph.md"],
