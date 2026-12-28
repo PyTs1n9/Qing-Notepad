@@ -301,9 +301,10 @@ Data-layout changes must also update the `data/` tree in the README.
 
 Write the body once, then paste the identical text into all three (see **Release Content
 Sync**): `UPDATE.md` is canonical, `releaseBody` in `.github/workflows/release.yml` carries it
-under `## 本次更新`, and `announcements.json` gets a new front item with id
-`YYYY-MM-DD-vX-Y-Z` and a real UTC `publishedAt`. Run the checklist above; all three print
-`ok`.
+under `## 本次更新`, and `changelog.json` gets a new front item (`tag`, `version`, `date`,
+`title{zh,en}`, `body{zh,en}`, `url`; `date` is the release day in UTC+8, and the English body
+is a translation of `UPDATE.md`). `announcements.json` is notices-only and stays untouched
+unless there is an actual notice to publish. Run the checklist above; all three print `ok`.
 
 **4. Commit**
 
@@ -318,8 +319,8 @@ notes. `git status` must be clean before step 6.
 **6. Local build and WebView acceptance**
 
 Run **Build And WebView Acceptance** above, starting with `verify:webview:status`.
-`announcements.json` and `UPDATE.md` are imported with `?raw` / consumed by the manifest, so
-this step always triggers on a release. The window stays open.
+`changelog.json` and `UPDATE.md` are imported with `?raw` / consumed by the manifest, so this
+step always triggers on a release. The window stays open.
 
 **7. Tag and publish**
 
