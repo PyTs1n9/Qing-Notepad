@@ -1,7 +1,34 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-24T08:57:44Z",
+  "generatedAt": "2026-12-28T07:16:31Z",
   "items": [
+    {
+      "id": "2026-12-28-v0-9-11",
+      "kind": "update",
+      "publishedAt": "2026-12-28T07:16:31Z",
+      "startsAt": null,
+      "endsAt": null,
+      "minAppVersion": "0.7.0",
+      "maxAppVersionExclusive": null,
+      "showOnPrerelease": true,
+      "title": {
+        "zh": "v0.9.11：编辑器打字更跟手，逐键开销不再随篇幅增长",
+        "en": "v0.9.11: lighter typing in the editor, per-keystroke cost no longer grows with note size"
+      },
+      "body": {
+        "zh": "这一版没有新功能，主角是「打字更跟手」：编辑器把逐键路径上的全量扫描、重复重渲染和布局读取都拿掉了，长笔记、大代码块与中文输入法组字都明显变轻；字数统计与大纲改为停键约 0.15 秒后统一刷新，切换笔记时立即更新。\n\n**性能｜编辑器输入更轻**\n\n- 字数统计与大纲不再在每次按键时重算全篇，改为停键约 0.15 秒后统一更新；切换笔记或外部重载时立即刷新，数字不会像卡住。\n- 菜单栏与状态栏不再每敲一个字就跟着重渲染，回调引用保持稳定，逐键开销与笔记篇幅无关。\n- 实时预览的代码高亮增加缓存，超过 4000 字符的代码块只高亮视口内的行，在长代码块里输入不再逐键全量高亮。\n- 编辑器不再为确认自身改动重复序列化整篇正文，悬停与选区裁剪也不再在每次按键时读取布局。\n- 纯文本正文的行内标记清洗走快速路径，无标记的段落跳过整条正则链（实测纯文本样本快约 14 倍）。\n- 实测每键耗时：28 KB 正文 4.61 → 3.44 ms，100 KB 正文 7.63 → 3.63 ms，可见 400 行代码块 8.93 → 4.62 ms，中文输入法组字 5.95 → 4.14 ms。\n\n**说明**\n\n- 安装包下载完成后只保存在内存里，重启前退出应用需要重新下载（约 27 MB）。\n- 安装包做签名校验，签名对不上直接拒绝安装。",
+        "en": "This release ships no new features; it is about typing feeling lighter: the editor drops full-document scans, redundant re-renders and layout reads from the per-keystroke path, so long notes, large code blocks and Chinese IME composition all cost less. Word count and outline now refresh together about 0.15 seconds after typing pauses, and immediately when you switch notes.\n\n**Performance | Lighter editor typing**\n\n- Word count and outline no longer recompute the whole document on every keystroke; they refresh together about 0.15 seconds after typing pauses, and immediately on note switch or external reload.\n- The menu bar and status bar no longer re-render on every key, with stable callback references; per-keystroke cost no longer grows with document size.\n- Live-preview code highlighting is cached, and code blocks longer than 4,000 characters only highlight the lines in view, so typing inside a long code block no longer re-highlights it on every key.\n- The editor no longer serializes the whole document again to confirm its own edits, and hover and selection clipping no longer read layout on every key.\n- Inline-markdown stripping takes a fast path for plain text: paragraphs without markup skip the whole regex chain (about 14x faster on the plain-text sample).\n- Measured per-keystroke time: 28 KB note 4.61 -> 3.44 ms, 100 KB note 7.63 -> 3.63 ms, visible 400-line code block 8.93 -> 4.62 ms, Chinese IME composition 5.95 -> 4.14 ms.\n\n**Notes**\n\n- The installer stays in memory only; quitting before restarting means downloading again (~27 MB).\n- The installer signature is verified; a mismatch aborts the install."
+      },
+      "dismissible": true,
+      "pinned": false,
+      "link": {
+        "url": "https://github.com/PyTs1n9/Qing-Notepad/releases/tag/v0.9.11",
+        "label": {
+          "zh": "查看发布说明",
+          "en": "Release notes"
+        }
+      }
+    },
     {
       "id": "2026-12-24-v0-9-10",
       "kind": "update",
