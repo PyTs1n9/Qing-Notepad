@@ -1,7 +1,21 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-28T07:50:14Z",
+  "generatedAt": "2026-12-28T08:11:37Z",
   "items": [
+    {
+      "tag": "v0.9.12",
+      "version": "0.9.12",
+      "date": "2026-12-28",
+      "title": {
+        "zh": "v0.9.12：更新日志按版本切换，新增纸白与墨黑主题",
+        "en": "v0.9.12: browse the changelog by version, plus Paper and Ink themes"
+      },
+      "body": {
+        "zh": "这一版有三组改动：更新日志改成按版本切换的历次档案；新增「纸白」「墨黑」两套纯黑白灰主题与黑白光标；「忧郁黄」换成「花笺」主题。\r\n\r\n**更新日志｜历次版本可切换**\r\n\r\n- 点标题栏喇叭或「帮助 → 更新日志」：左列是版本列表（版本号 + 发布日期，当前运行版本带「当前版本」标记，默认选中最新版），右侧显示所选版本的标题与完整说明，底部可直接打开该版本的发布页；从 v0.7.3 到本版共 15 个版本都能回看。\r\n- 标题栏更新徽标（有新版本时才出现）的悬浮卡片加了版本下拉：默认显示可用新版本的说明，展开即可切到历次版本的说明；「发现新版本」标题与下载 / 安装按钮不随切换变化。\r\n- 历次版本说明从公告数据里独立出来，公告栏只保留通知类通告，没有通告时显示「暂无通告」。\r\n\r\n**主题｜纸白、墨黑与花笺**\r\n\r\n- 新增「纸白」「墨黑」两套纯黑白灰主题：全部为中性灰阶、不保留任何色相，强调色与语义色也落在黑白灰上；纸白 / 墨黑下编辑器与便签的光标改为黑 / 白两色，不再跟随主题强调色（其他主题不变）。\r\n- 「忧郁黄」替换为「花笺」：暖宣纸底、墨色文字、竹青强调色，取自 Floral Notepaper 原生主题；旧设置里的黄色主题会自动切到花笺。\r\n- 设置页主题网格扩为 3 列 2 行（深色 / 蓝调 / 花笺 / 清新绿 / 纸白 / 墨黑），自定义配色与背景照常可用。\r\n\r\n**说明**\r\n\r\n- 更新日志默认随包内置到当前版本为止；联网时在后台检查是否有更新的版本日志，关闭设置里的「获取更新通告」后不再联网，只显示随包内容。\r\n- 安装包下载完成后只保存在内存里，重启前退出应用需要重新下载（约 27 MB）；安装包做签名校验，签名对不上直接拒绝安装。",
+        "en": "This release brings three groups of changes: the changelog becomes a per-version archive; two pure black-and-white themes, Paper and Ink, arrive with black/white cursors; and \"Melancholy Yellow\" is replaced by the \"Floral\" theme.\n\n**Changelog | Browse every release**\n\n- Open it from the megaphone in the title bar or Help → Changelog: the left column lists versions (version number + release date, a \"Current\" marker on the running version, newest selected by default), and the right pane shows the selected release's title and full notes, with a button to open that release's page; all 15 releases from v0.7.3 to this one are there.\n- The hover card on the title-bar update badge (only shown when an update is available) gains a version dropdown: it shows the available release's notes by default and switches to any earlier release's notes; the \"available\" title and the download/install buttons stay the same while switching.\n- Per-release notes now live in their own data file instead of the announcement feed; the announcement board keeps notices only and shows \"Nothing to announce right now\" when there are none.\n\n**Themes | Paper, Ink and Floral**\n\n- Two new themes, Paper and Ink: pure neutral greyscale with no hue at all, accent and semantic colours included; in these themes the editor and sticky-note cursors use black/white instead of following the accent colour (other themes are unchanged).\n- \"Melancholy Yellow\" is replaced by \"Floral\": warm paper background, ink text and bamboo-green accent, taken from the Floral Notepaper native theme; an old yellow setting switches to Floral automatically.\n- The theme grid in Settings grows to 3 columns x 2 rows (Dark / Blue / Floral / Fresh Green / Paper / Ink); custom colours and backgrounds keep working as before.\n\n**Notes**\n\n- The changelog ships bundled with the app up to the installed version; when online it checks in the background for newer entries, and turning off \"Fetch announcements\" in Settings stops network requests and keeps only the bundled copy.\n- The installer stays in memory only; quitting before restarting means downloading again (~27 MB). The installer signature is verified; a mismatch aborts the install."
+      },
+      "url": "https://github.com/PyTs1n9/Qing-Notepad/releases/tag/v0.9.12"
+    },
     {
       "tag": "v0.9.11",
       "version": "0.9.11",
