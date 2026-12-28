@@ -116,11 +116,48 @@ export interface HighlightRange {
  * exactly `code`. It is checked at the end, and any mismatch yields an empty
  * list — an unhighlighted block is a cosmetic loss, while misaligned offsets
  * would paint the wrong characters.
+ *
+ * Results are cached (see `RANGE_CACHE_*`): the editor rebuilds its decoration
+ * layer on every keystroke, and a code block that did not change must not pay
+ * for highlight.js again.
  */
 export function highlightRanges(code: string, language: string): HighlightRange[] {
   const canonical = resolveLanguage(language);
   if (!canonical || !code) return [];
 
+  const key = `${canonical}\u0000${code}`;
+  const cached = rangeCache.get(key);
+  if (cached) {
+    // Map preserves insertion order: re-inserting refreshes recency.
+    rangeCache.delete(key);
+    rangeCache.set(key, cached);
+    return cached.ranges;
+  }
+
+  const ranges = computeRanges(code, canonical);
+  // Huge blocks are not worth pinning: the key string duplicates the code, and
+  // a block that size only misses when it is the one being edited.
+  if (key.length <= RANGE_CACHE_MAX_CHARS) {
+    rangeCache.set(key, { ranges, chars: key.length });
+    rangeCacheChars += key.length;
+    while (rangeCache.size > RANGE_CACHE_LIMIT || rangeCacheChars > RANGE_CACHE_MAX_CHARS) {
+      const oldestKey = rangeCache.keys().next().value;
+      if (oldestKey === undefined) break;
+      const oldest = rangeCache.get(oldestKey);
+      rangeCache.delete(oldestKey);
+      rangeCacheChars -= oldest?.chars ?? 0;
+    }
+  }
+  return ranges;
+}
+
+/** At most this many blocks (or chars) of results are kept. */
+const RANGE_CACHE_LIMIT = 12;
+const RANGE_CACHE_MAX_CHARS = 256 * 1024;
+const rangeCache = new Map<string, { ranges: HighlightRange[]; chars: number }>();
+let rangeCacheChars = 0;
+
+function computeRanges(code: string, canonical: string): HighlightRange[] {
   let html: string;
   try {
     html = hljs.highlight(code, { language: canonical, ignoreIllegals: true }).value;

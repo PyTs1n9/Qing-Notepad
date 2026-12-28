@@ -584,6 +584,39 @@ section("视口限制（view.visibleRanges 之外不计算）");
   check("限定视口时 DecorationSet 与 spec 数量一致", builtLimited.size === limited.length);
 }
 
+{
+  // A fenced block past VISIBLE_HIGHLIGHT_LIMIT is tokenised only over the
+  // visible slice. Highlight.js is linear in the block, and the layer rebuilds
+  // on every keystroke: a 400-line block used to cost ~3 ms per key even when
+  // the edit was elsewhere. The slice must stay inside the viewport and still
+  // colour the visible lines.
+  const body = Array.from({ length: 400 }, (_, index) => `const value${index} = ${index};`).join("\n");
+  const doc = "```js\n" + body + "\n```\n";
+  const visibleFrom = doc.indexOf("const value200 =");
+  const visibleTo = doc.indexOf("const value230 =");
+  const viewport = { from: visibleFrom, to: visibleTo };
+  const hljsMarks = (specs) =>
+    specs.filter((spec) => spec.kind === "mark" && spec.className.startsWith("hljs-"));
+
+  const limited = hljsMarks(specsFor(doc, [viewport]).specs);
+  check(
+    "长代码块：只对视口内的行产出 hljs 标记",
+    limited.length > 0 && limited.every((spec) => spec.from >= visibleFrom && spec.to <= visibleTo),
+    `count=${limited.length} first=${JSON.stringify(limited[0])}`,
+  );
+  check(
+    "长代码块：视口内的关键字仍被着色",
+    limited.some((spec) => spec.className === "hljs-keyword"),
+    JSON.stringify(limited.slice(0, 3)),
+  );
+  const full = hljsMarks(specsFor(doc).specs);
+  check(
+    "长代码块：整篇范围仍全量着色（未截断路径不变）",
+    full.length > limited.length,
+    `full=${full.length} limited=${limited.length}`,
+  );
+}
+
 // ------------------------------------------------------------------ block fallback
 section("表格：StateField 规格（ViewPlugin 不能提供 block 装饰）");
 

@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { Code2, ListTree, Eye, PenLine } from "lucide-react";
 import type { LangType } from "@/stores/settingsStore";
 import { t, tWithParams } from "@/utils/i18n";
@@ -87,8 +88,12 @@ function Divider({ inset = false }: { inset?: boolean }) {
  *
  * Buttons are 24px inside a 28px bar, matching the compressed menu row, so the
  * two bars frame the text at the same weight instead of competing with it.
+ *
+ * Memoised for the same reason as the menu bar: its props only move on a save
+ * state / statistics / mode change, never on a keystroke, so a parent re-render
+ * has no reason to repaint the bar.
  */
-export default function EditorStatusBar({
+export default memo(function EditorStatusBar({
   lang,
   outlineOpen,
   onToggleOutline,
@@ -226,4 +231,4 @@ export default function EditorStatusBar({
       </span>
     </div>
   );
-}
+});

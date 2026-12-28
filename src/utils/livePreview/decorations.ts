@@ -806,6 +806,17 @@ function addCodeInfoMark(node: SyntaxNode, visible: VisibleRange, push: Push): v
 }
 
 /**
+ * A block longer than this is tokenised only over the lines on screen.
+ *
+ * Highlight.js is linear in the input, and the decoration layer rebuilds on
+ * every keystroke: running it over a 400-line sample cost ~3 ms per key even
+ * when the caret was elsewhere in the note. Below the threshold the whole block
+ * is still highlighted (so the cache in `highlightRanges` can serve every
+ * viewport position), above it only the visible slice is.
+ */
+const VISIBLE_HIGHLIGHT_LIMIT = 4000;
+
+/**
  * Token colours for a fenced block, reusing the highlighter the preview and the
  * exporters already use (`highlight.js`), so a block looks the same everywhere.
  *
@@ -829,10 +840,25 @@ function addCodeHighlight(
   }
   if (!text) return;
 
-  const code = state.doc.sliceString(text.from, text.to);
+  // The slice starts and ends on line boundaries, so token offsets stay exact.
+  // A construct that began above the slice (a multi-line comment or template
+  // literal) can only mis-colour the first visible line — cosmetic, and the
+  // price of not tokenising the whole block on every key.
+  let sliceFrom = text.from;
+  let sliceTo = text.to;
+  if (text.to - text.from > VISIBLE_HIGHLIGHT_LIMIT) {
+    const visibleFrom = Math.max(text.from, visible.from);
+    const visibleTo = Math.min(text.to, visible.to);
+    if (visibleTo > visibleFrom) {
+      sliceFrom = Math.max(text.from, state.doc.lineAt(visibleFrom).from);
+      sliceTo = Math.min(text.to, state.doc.lineAt(visibleTo).to);
+    }
+  }
+
+  const code = state.doc.sliceString(sliceFrom, sliceTo);
   for (const run of highlightRanges(code, info)) {
-    const from = text.from + run.from;
-    const to = text.from + run.to;
+    const from = sliceFrom + run.from;
+    const to = sliceFrom + run.to;
     // Clipping at the viewport edge would paint half a token on the wrong
     // character once the block scrolls; skip it and let the next paint catch it.
     if (!contains(visible, from, to)) continue;

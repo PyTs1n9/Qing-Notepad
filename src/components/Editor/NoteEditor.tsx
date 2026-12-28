@@ -30,6 +30,7 @@ import NoteOutlinePanel from "@/components/Editor/NoteOutlinePanel";
 import { extractOutline, type OutlineHeading } from "@/utils/noteOutline";
 import { computeMarkdownStats } from "@/utils/markdownStats";
 import { useOutlineNavigation } from "@/hooks/useOutlineNavigation";
+import { SETTLED_DERIVED_DELAY_MS, useSettledValue } from "@/hooks/useSettledValue";
 import { htmlToMarkdown, isStoredEditorHtml } from "@/utils/htmlToMarkdown";
 import { imageExtensionOf, insertImageMarkdown } from "@/utils/noteImages";
 import { insertTable } from "@/utils/markdownCommands";
@@ -138,15 +139,18 @@ const NoteEditor: React.FC<NoteEditorProps> = ({ onExportNote }) => {
   const activeNote = notes.find((n) => n.id === activeNoteId);
   const isDirty = activeNoteId ? dirtyIds.includes(activeNoteId) : false;
 
-  // Both derive from the buffer, so they move with every keystroke — that is
-  // the requirement ("实时响应当前编辑内容"). The outline is only scanned while
-  // the column is open: a full heading pass on every keystroke of a 5000-line
-  // note is work nobody can see. The statistics are always live.
+  // Both derive from the buffer, so they follow the text as it is edited — but
+  // through the settled copy, not the keystroke itself. A full-document scan on
+  // every key costs 2.3 ms at 28 KB and 40 ms at 600 KB (measured), which is
+  // what made typing in long notes stutter. The outline is only scanned while
+  // the column is open; the statistics are always live, 150 ms after the last
+  // key. A note switch / external reload settles at once.
+  const settledContent = useSettledValue(mdContent, SETTLED_DERIVED_DELAY_MS, editorSessionVersion);
   const outline = useMemo(
-    () => (outlineOpen ? extractOutline(mdContent) : NO_HEADINGS),
-    [mdContent, outlineOpen],
+    () => (outlineOpen ? extractOutline(settledContent) : NO_HEADINGS),
+    [settledContent, outlineOpen],
   );
-  const stats = useMemo(() => computeMarkdownStats(mdContent), [mdContent]);
+  const stats = useMemo(() => computeMarkdownStats(settledContent), [settledContent]);
   // Jump + highlight live in a hook: the detached note window renders the same
   // column and must share the 16px/8px coordinate corrections rather than
   // re-derive them.
@@ -547,6 +551,17 @@ const NoteEditor: React.FC<NoteEditorProps> = ({ onExportNote }) => {
   }, []);
 
   /**
+   * Stable identities for the menu bar's props. The bar is memoised: without
+   * these, a fresh arrow per keystroke would re-render five menus (and rebuild
+   * their ~40 entries) on every character typed.
+   */
+  const getEditorView = useCallback(() => codeMirrorViewRef.current, []);
+  const handleOpenInWindow = useCallback(() => {
+    if (!activeNote) return;
+    void openNoteWindow(activeNote.id, activeNote.title);
+  }, [activeNote]);
+
+  /**
    * The single view-mode setter. 源码档优先: choosing the source view turns
    * 纯预览编辑 off and does not bring it back on the way out, so the two
    * controls can never disagree about what is on screen.
@@ -675,6 +690,10 @@ const NoteEditor: React.FC<NoteEditorProps> = ({ onExportNote }) => {
     }
   }, [insertImageBytes, lang]);
 
+  const handleInsertImageClick = useCallback(() => {
+    void handleInsertImage();
+  }, [handleInsertImage]);
+
   /**
    * A pasted screenshot or a dropped image file takes the same route as the
    * toolbar button, so nothing ever lands in the note as an inline base64 blob.
@@ -778,7 +797,7 @@ const NoteEditor: React.FC<NoteEditorProps> = ({ onExportNote }) => {
       <div className="note-editor-toolbar flex flex-wrap items-center gap-1 gap-y-1 px-4 py-0.5">
         <EditorMenuBar
           lang={lang}
-          getView={() => codeMirrorViewRef.current}
+          getView={getEditorView}
           hasEditor={Boolean(activeNote)}
           canUndo={canUndo}
           canRedo={canRedo}
@@ -789,9 +808,9 @@ const NoteEditor: React.FC<NoteEditorProps> = ({ onExportNote }) => {
           onSave={doSave}
           onExport={onExportNote}
           onCloseTab={handleCloseTab}
-          onOpenInWindow={() => void openNoteWindow(activeNote.id, activeNote.title)}
+          onOpenInWindow={handleOpenInWindow}
           onInsertTable={handleInsertTable}
-          onInsertImage={() => void handleInsertImage()}
+          onInsertImage={handleInsertImageClick}
           onAiPolish={handleAiPolish}
           onZoom={handleZoom}
         />
@@ -834,7 +853,7 @@ const NoteEditor: React.FC<NoteEditorProps> = ({ onExportNote }) => {
         </button>
         <button
           type="button"
-          onClick={() => void openNoteWindow(activeNote.id, activeNote.title)}
+          onClick={handleOpenInWindow}
           title={t(lang, "openInNewWindow")}
           aria-label={t(lang, "openInNewWindow")}
           className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-text-secondary transition-colors hover:bg-bg-hover hover:text-text-primary"

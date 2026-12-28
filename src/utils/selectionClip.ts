@@ -61,7 +61,12 @@ export function selectionBandClip() {
         }
 
         update(update: ViewUpdate) {
-          if (update.geometryChanged || update.docChanged) this.schedule();
+          // `docChanged` is deliberately not a trigger: the clip only depends on
+          // the content box and the gutter width, and both are watched by the
+          // ResizeObserver above (a line-count digit that widens the gutter is
+          // a size change). Scheduling on every keystroke meant one forced
+          // layout read per character typed.
+          if (update.geometryChanged) this.schedule();
         }
 
         destroy() {

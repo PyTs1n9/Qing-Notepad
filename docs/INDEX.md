@@ -39,6 +39,7 @@
 | `decisions-topbar-menus.md` | 顶栏三菜单（工具/传送门/帮助）的上线级审计与收敛结论 | 动顶栏菜单、传送门入口 | 13.0 KB |
 | `decisions-editor-menubar.md` | 笔记编辑器改为 Typora 式五菜单：37 项清单、砍项理由、命令层与快捷键 | 改编辑器菜单 / 加排版命令 | 9 KB |
 | `decisions-editor-statusbar.md` | 编辑器底部状态栏（目录 / 源码 / 纯预览编辑 / 时间 / 保存 / 四项统计）与 220px 目录列；统计口径与窄卡降级；三枚开关的选中/按下/禁用态口径 | 改底栏、开关状态样式、字数口径、目录面板 | 15 KB |
+| `decisions-editor-typing-performance.md` | 逐键输入开销：统计/大纲改 150 ms 稳定值、菜单栏与状态栏 memo、`[value]` 跳过自回声 `doc.toString()`、highlight.js 缓存 + 长代码块视口裁剪、悬停测量与选区裁剪去逐键触发；含生产构建 CDP 前后实测 | 改编辑器输入路径 / 加逐键副作用，或用户反馈打字卡顿需要复测时 | 7.4 KB |
 | `decisions-preview-edit.md` | 纯预览编辑档：全文不降级、表格常驻渲染、双击单元格就地编辑（Tab/Enter/Esc、位置现算、纯文本写回）；含独立笔记窗同为交互档与已知取舍 | 改表格交互、底栏第三按钮、或 `tableEditing.ts` / `tableWidget.ts` 的单元格模型时 | 12.2 KB |
 | `decisions-code-block.md` | 代码块交互：卡片容器（三 class padding / 30:70 边框 / 零垂直 padding）、Ctrl+A 两段式块内选区、粘贴成块的判定口径（三档关键字打分）、语言不自动识别；D10 选区色带按内容列裁剪（0×0 图层须由 JS 写像素宽度 + 纵向负 inset）、卡片不透明与首行高光、研发团复核的像素证据与验收闭环缺口 | 动代码块渲染 / Ctrl+A 选区 / 粘贴判定、选区裁剪或卡片材质，或改 `codeBlock.ts` / `selectionClip.ts` 时（配 `npm run verify:code-block`） | 31.9 KB |
 | `decisions-code-language-picker.md` | 代码块右下角 Typora 式语言选择器 + 隐藏 ``` 围栏：零高度行（非 StateField）、revealed 分支保留按块降级、空块占位、hover 只 toggle class、浮层挂 body 避开 `container-type`、设语言纯 spec、语言表单一真源、只读面 static 双保险 | 动语言 chip / 菜单 / 围栏隐藏，或改 `codeLanguageMenu.ts` / `codeLanguageWidget.ts` / `addFencedCode` 时 | 12 KB |
@@ -121,6 +122,7 @@
 | 顶栏 / 菜单 / 传送门 | `decisions-topbar-menus.md` | `release-notes-titlebar.md`（用户口径） |
 | 编辑器菜单 / 排版命令 | `decisions-editor-menubar.md` | `decisions-typora-editor.md`（编辑器内核） |
 | 底栏 / 字数统计 / 目录列 | `decisions-editor-statusbar.md` | `decisions-typora-editor.md`（编辑器内核） |
+| 编辑器打字卡顿 / 逐键开销 | `decisions-editor-typing-performance.md` | `decisions-editor-statusbar.md`（统计口径）+ `decisions-code-block.md`（代码块渲染） |
 | 独立笔记窗口 / 多窗口同步 | `decisions-note-window.md` | `topics/ui-rules.md` + `decisions-architecture-layering.md`（子窗口不读 store） |
 | 侧栏 / 文件树 / 右键 | `decisions-file-tree.md` | `decisions-sidebar-collapse.md` + `topics/layout.md` |
 | 侧栏搜索 / 关键词高亮 | `decisions-sidebar-search.md` | `topics/ui-rules.md`（行几何、高亮类）+ `src/utils/noteSearch.ts` |

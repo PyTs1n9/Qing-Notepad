@@ -271,6 +271,14 @@ export default function MarkdownSourceEditor({
   const previousPreviewEditingRef = useRef(previewEditing);
   const latestPasteImageRef = useRef(onPasteImage);
   latestPasteImageRef.current = onPasteImage;
+  /**
+   * The last document string this view emitted through `onChange`. The `[value]`
+   * effect compares against it first: a value that is just our own edit echoing
+   * back through React state is already in the document, and re-serialising the
+   * whole document (`doc.toString()`) to prove that was an O(document) copy per
+   * keystroke — the second one, after the one `onChange` already paid for.
+   */
+  const lastEmittedRef = useRef<string | null>(null);
   // The editor is created once; route the shortcut through a ref so a new
   // callback identity never tears the whole CodeMirror instance down.
   const insertTableRef = useRef(onInsertTable);
@@ -373,7 +381,9 @@ export default function MarkdownSourceEditor({
             (transaction) => transaction.annotation(externalDocumentUpdate),
           );
           if (update.docChanged && !isExternalUpdate) {
-            onChange(update.state.doc.toString());
+            const next = update.state.doc.toString();
+            lastEmittedRef.current = next;
+            onChange(next);
           }
           onHistoryChange(undoDepth(update.state) > 0, redoDepth(update.state) > 0);
         }),
@@ -396,7 +406,10 @@ export default function MarkdownSourceEditor({
 
   useEffect(() => {
     const view = viewRef.current;
-    if (!view || view.state.doc.toString() === value) return;
+    if (!view) return;
+    // Our own edit echoed back through `value`: the document already holds it.
+    if (value === lastEmittedRef.current) return;
+    if (view.state.doc.toString() === value) return;
     const cursor = Math.min(view.state.selection.main.head, value.length);
     view.dispatch({
       changes: { from: 0, to: view.state.doc.length, insert: value },

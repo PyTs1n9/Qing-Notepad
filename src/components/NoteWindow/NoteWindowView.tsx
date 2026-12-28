@@ -12,6 +12,7 @@ import MarkdownSourceEditor from "@/components/Editor/MarkdownSourceEditor";
 import NoteOutlinePanel from "@/components/Editor/NoteOutlinePanel";
 import NoteWindowChrome from "@/components/NoteWindow/NoteWindowChrome";
 import { useOutlineNavigation } from "@/hooks/useOutlineNavigation";
+import { SETTLED_DERIVED_DELAY_MS, useSettledValue } from "@/hooks/useSettledValue";
 import { useEditorZoom } from "@/utils/editorZoom";
 import { computeMarkdownStats } from "@/utils/markdownStats";
 import { extractOutline, type OutlineHeading } from "@/utils/noteOutline";
@@ -136,11 +137,20 @@ export default function NoteWindowView({
 
   const { fontSize, zoomIn, zoomOut, resetZoom } = useEditorZoom(containerRef, { initialSize: 16 });
 
-  const outline = useMemo(
-    () => (outlineOpen ? extractOutline(mdContent) : NO_HEADINGS),
-    [mdContent, outlineOpen],
+  // Derived panels read the settled buffer (see `useSettledValue`): scanning
+  // the whole document per keystroke is what made long notes stutter, and this
+  // window runs the same status bar as the main editor. A load / external
+  // replacement settles at once.
+  const settledContent = useSettledValue(
+    mdContent,
+    SETTLED_DERIVED_DELAY_MS,
+    `${noteId}:${ready}`,
   );
-  const stats = useMemo(() => computeMarkdownStats(mdContent), [mdContent]);
+  const outline = useMemo(
+    () => (outlineOpen ? extractOutline(settledContent) : NO_HEADINGS),
+    [settledContent, outlineOpen],
+  );
+  const stats = useMemo(() => computeMarkdownStats(settledContent), [settledContent]);
   // `ready` is part of the reset key: the CodeMirror view is created by the
   // editor's own effect, and the outline listener must bind to that view once
   // the loading placeholder has been replaced.
@@ -659,6 +669,20 @@ export default function NoteWindowView({
     await exportNoteFile({ title, content: contentRef.current, lang });
   }, [flushSave, lang, title]);
 
+  // Stable prop identities for the memoised menu bar / status bar: fresh arrows
+  // here would re-render both bars on every keystroke, exactly like the main
+  // editor's copy did before they were memoised.
+  const getEditorView = useCallback(() => viewRef.current, []);
+  const handleSaveClick = useCallback(() => {
+    void saveNow();
+  }, [saveNow]);
+  const handleExportClick = useCallback(() => {
+    void handleExport();
+  }, [handleExport]);
+  const handleInsertImageClick = useCallback(() => {
+    void handleInsertImage();
+  }, [handleInsertImage]);
+
   /** Conflict action 1: discard the buffer and take what the file holds. */
   const reloadFromDisk = useCallback(async () => {
     const content = await loadNoteContent(noteId);
@@ -723,7 +747,7 @@ export default function NoteWindowView({
         toolbar={
           <EditorMenuBar
             lang={lang}
-            getView={() => viewRef.current}
+            getView={getEditorView}
             hasEditor={ready}
             canUndo={canUndo}
             canRedo={canRedo}
@@ -731,12 +755,12 @@ export default function NoteWindowView({
             isSaving={isSaving}
             viewMode={viewMode}
             onViewModeChange={handleViewModeChange}
-            onSave={() => void saveNow()}
-            onExport={ready ? () => void handleExport() : undefined}
+            onSave={handleSaveClick}
+            onExport={ready ? handleExportClick : undefined}
             onCloseTab={requestClose}
             closeEntryLabel={t(lang, "closeNoteWindow")}
             onInsertTable={handleInsertTable}
-            onInsertImage={() => void handleInsertImage()}
+            onInsertImage={handleInsertImageClick}
             onZoom={handleZoom}
           />
         }

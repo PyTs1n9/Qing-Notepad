@@ -202,7 +202,13 @@ class LivePreviewView {
    * alternative is a crash on every keystroke inside a code block.
    */
   private scheduleHoverSync(): void {
-    if (this.destroyed) return;
+    // Nothing is hovered → there is no `.is-visible` class to carry over to the
+    // new DOM. The read below costs a `posAtCoords` layout read, and a rebuild
+    // runs on every keystroke; skipping it when no chip is showing keeps the
+    // typing path free of layout reads while the pointer merely rests in the
+    // editor. A chip the pointer does hover still gets re-synced, and the next
+    // `mousemove` catches anything this skip could have missed.
+    if (this.destroyed || this.hoveredBlock === null) return;
     this.view.requestMeasure({
       read: () => {
         if (this.destroyed || !this.lastPointer) return null;

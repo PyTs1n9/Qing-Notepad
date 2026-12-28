@@ -1,4 +1,4 @@
-import { useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { memo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import type { EditorView } from "@codemirror/view";
 import type { EditorState, TransactionSpec } from "@codemirror/state";
 import { moveLineDown, moveLineUp, redo, selectAll, undo } from "@codemirror/commands";
@@ -113,8 +113,12 @@ const ACCEL = {
  * and a menu is the only container that stays honest as that list grows. The
  * three state-bearing controls (save / pin / export) stay outside, because a
  * menu cannot show "unsaved" at a glance.
+ *
+ * Memoised: the bar builds five menus (~40 entries) per render, and none of its
+ * props change while the user types. Callers keep the callback props stable
+ * (`useCallback`), otherwise a fresh arrow per keystroke would defeat this.
  */
-export default function EditorMenuBar({
+export default memo(function EditorMenuBar({
   lang,
   getView,
   hasEditor,
@@ -509,4 +513,4 @@ export default function EditorMenuBar({
       ))}
     </div>
   );
-}
+});
