@@ -438,18 +438,25 @@ overwritten.set("same", "1");
 check("同键覆盖不重复计数", overwritten.charCount === 1 && overwritten.size === 1, show([overwritten.size, overwritten.charCount]));
 check("空正文可缓存且 get 不误判未命中", overwritten.set("empty", "") === undefined && overwritten.has("empty") && overwritten.get("empty") === "", show(overwritten.has("empty")));
 
-section("pruneNoteBodyCache：笔记删除 / 正文已入 store 即失效");
+section("pruneNoteBodyCache：笔记删除 / updatedAt 戳变化即失效");
 const pruneCache = new NoteBodyCache();
-pruneCache.set("keep", "body");
-pruneCache.set("gone", "body");
-pruneCache.set("inline", "stale body");
-pruneNoteBodyCache(pruneCache, [
-  note("keep", "keep", ""),
-  note("inline", "inline", "fresh body from store"),
+pruneCache.set("keep", "body", "2026-01-01T00:00:00.000Z");
+pruneCache.set("gone", "body", "2026-01-01T00:00:00.000Z");
+pruneCache.set("edited", "old body", "2026-01-01T00:00:00.000Z");
+pruneCache.set("untagged", "body");
+pruneCache.set("inline", "body", "2026-01-01T00:00:00.000Z");
+const dropped = pruneNoteBodyCache(pruneCache, [
+  note("keep", "keep", "", "2026-01-01T00:00:00.000Z"),
+  note("edited", "edited", "", "2026-02-02T00:00:00.000Z"),
+  note("untagged", "untagged", "", "2026-03-03T00:00:00.000Z"),
+  note("inline", "inline", "fresh body from store", "2026-01-01T00:00:00.000Z"),
 ]);
 check("已删除笔记的缓存被清除", !pruneCache.has("gone"), show([...pruneCache.keys()]));
-check("store 已有正文的缓存被清除（避免陈旧正文）", !pruneCache.has("inline"), show([...pruneCache.keys()]));
-check("仍为冷启动的笔记保留缓存", pruneCache.has("keep"), show([...pruneCache.keys()]));
+check("updatedAt 戳变化的缓存被清除", !pruneCache.has("edited"), show([...pruneCache.keys()]));
+check("戳未变的缓存保留", pruneCache.has("keep"), show([...pruneCache.keys()]));
+check("无戳条目只按 id 清理（仍在列表中则保留）", pruneCache.has("untagged"), show([...pruneCache.keys()]));
+check("store 元数据化后不再读正文：戳未变时保留", pruneCache.has("inline"), show([...pruneCache.keys()]));
+check("返回值为被清除条数", dropped === 2, show(dropped));
 
 section("预算不变式：单轮读取装得进缓存，不会自我淘汰");
 check(
