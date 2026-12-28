@@ -619,7 +619,7 @@ const sidebarSections = [
   '<h2 class="section">左栏 · 与 note / todo 同一骨架：36px 标题栏 + 32px 行 + chips 筛选</h2>',
   stage("blue", "240px", sidebarPanel()),
   stage("dark", "240px", sidebarPanel()),
-  stage("yellow", "240px", sidebarPanel()),
+  stage("floral", "240px", sidebarPanel()),
   stage("green", "240px", sidebarPanel()),
   '<h2 class="section">左栏 · 右键菜单（行内不再有 hover 才出现的按钮）</h2>',
   stage("blue", "240px", sidebarPanel({ withMenu: true })),

@@ -60,7 +60,7 @@ const base = readBlock("@theme {");
 const themes = {
   blue: { ...base, ...readBlock(".theme-blue {") },
   dark: { ...base, ...readBlock(".theme-dark {") },
-  yellow: { ...base, ...readBlock(".theme-yellow {") },
+  floral: { ...base, ...readBlock(".theme-floral {") },
   green: { ...base, ...readBlock(".theme-green {") },
   paper: { ...base, ...readBlock(".theme-paper {") },
   ink: { ...base, ...readBlock(".theme-ink {") },

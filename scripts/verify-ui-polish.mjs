@@ -71,7 +71,7 @@ check("P0-1a", "@theme 定义四个 on-* 前景色", () => {
 });
 
 check("P0-1b", "六个主题各自覆盖四个 on-* 前景色", () => {
-  for (const theme of ["blue", "dark", "yellow", "green", "paper", "ink"]) {
+  for (const theme of ["blue", "dark", "floral", "green", "paper", "ink"]) {
     const start = css.indexOf(`.theme-${theme} {`);
     const body = css.slice(start, css.indexOf("}", start));
     for (const kind of ["accent", "success", "danger", "warning"]) {

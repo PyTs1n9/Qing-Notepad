@@ -339,33 +339,35 @@
   --color-on-warning: #3d2c00;
 }
 
-/* Moody Yellow Theme - soft pastel */
-.theme-yellow {
-  --color-bg-primary: #faf6ec;
-  --color-bg-secondary: #f2ecdc;
-  --color-bg-sidebar: #ebe5d2;
-  --color-bg-shell: #ddd2b8;
-  --color-bg-hover: #e3dcc8;
-  --color-bg-active: #dbd4bc;
-  --color-text-primary: #4a4030;
-  --color-text-secondary: #605747;
-  --color-text-muted: #6b6253;
-  --color-border: #ddd5c0;
-  --color-accent: #c4a24a;
-  --color-accent-hover: #b08e38;
-  --color-accent-light: #f5edda;
-  /* The pastel fills are the reason this token exists: #c4a24a is a good block
-     and an unreadable glyph colour. Derived down to 4.5 on bg-secondary. */
-  --color-accent-text: #736139;
-  --color-danger: #d98a7a;
-  --color-success: #8ab88a;
-  --color-warning: #d4b86a;
-  /* Low-saturation Morandi blocks: dark foregrounds read as ink on the paper
-     palette and clear 4.5 on every block, which white never did here. */
-  --color-on-accent: #2a2214;
-  --color-on-success: #16240f;
-  --color-on-danger: #2e1512;
-  --color-on-warning: #33240a;
+/* Floral — the native light theme of Floral Notepaper (花笺, MIT):
+   warm rice paper (#f6f3ec / #f0ebe0 / #e8e1d3), ink (#1a1a18) and a bamboo
+   green accent (#2d5a3d). Replaces the old Moody Yellow slot. The three paper
+   tones come from the upstream `@theme` block; the sidebar step sits between
+   paper-warm and paper-deep so the four-surface shell keeps its depth ladder.
+   Muted text is darkened from ink-faint (#8a8a80) to clear 4.5:1 on the frosted
+   sidebar; warning is amber-800 so it reads as text on the warm paper. */
+.theme-floral {
+  --color-bg-primary: #f6f3ec;
+  --color-bg-secondary: #f0ebe0;
+  --color-bg-sidebar: #ede7da;
+  --color-bg-shell: #e8e1d3;
+  --color-bg-hover: #e8e1d3;
+  --color-bg-active: #dfd8c8;
+  --color-text-primary: #1a1a18;
+  --color-text-secondary: #3d3d38;
+  --color-text-muted: #625f56;
+  --color-border: #d9d2c2;
+  --color-accent: #2d5a3d;
+  --color-accent-hover: #244a32;
+  --color-accent-light: #e8f0eb;
+  --color-accent-text: #2d5a3d;
+  --color-danger: #b3261e;
+  --color-success: #2d5a3d;
+  --color-warning: #9a4a06;
+  --color-on-accent: #ffffff;
+  --color-on-success: #ffffff;
+  --color-on-danger: #ffffff;
+  --color-on-warning: #ffffff;
 }
 
 /* Fresh Green Theme - soft pastel */
@@ -393,12 +395,12 @@
   --color-on-warning: #33240a;
 }
 
-/* Paper — 90% black/white/grey with a single deep-red accent.
-   Surfaces and text carry no hue at all; red is reserved for accent fills,
-   links, focus rings and selection washes (the 10%). The caret is ink black
-   instead of accent: a red blinking bar is the one place the accent would
-   read as noise, so the monochrome themes declare `--color-cursor` and every
-   other theme falls back to the accent it always had. */
+/* Paper — 100% black/white/grey, no hue anywhere.
+   Surfaces, text, accent fills and selection washes all sit on the neutral
+   ramp: accent is pure black with white glyphs, so links, focus rings and
+   selected rows read as ink rather than a colour. The caret is pure black.
+   (`--color-cursor` is declared only by the monochrome themes; every other
+   theme falls back to the accent it always had.) */
 .theme-paper {
   --color-bg-primary: #ffffff;
   --color-bg-secondary: #f2f2f2;
@@ -410,13 +412,13 @@
   --color-text-secondary: #2b2b2b;
   --color-text-muted: #5c5c5c;
   --color-border: #c6c6c6;
-  --color-accent: #b3261e;
-  --color-accent-hover: #9a2019;
-  --color-accent-light: #f4e3e1;
-  --color-accent-text: #9a2019;
-  /* Semantic states join the monochrome ladder: success is an ink block and
-     warning a grey one, while danger keeps the same deep red as the accent. */
-  --color-danger: #b3261e;
+  --color-accent: #000000;
+  --color-accent-hover: #262626;
+  --color-accent-light: #e6e6e6;
+  --color-accent-text: #000000;
+  /* Semantic states stay on the same neutral ramp: danger is pure black,
+     success near-black and warning mid-grey, each with white glyphs. */
+  --color-danger: #000000;
   --color-success: #1a1a1a;
   --color-warning: #5c5c5c;
   --color-on-accent: #ffffff;
@@ -426,9 +428,10 @@
   --color-cursor: #000000;
 }
 
-/* Ink — the dark half of the same system: black ground, white ink, one
-   deep-red accent. Shares every dark-ground surface override with
-   `.theme-dark` through `:is()` below. */
+/* Ink — the dark half of the same system: black ground, white ink, no hue
+   anywhere. Accent is pure white with black glyphs, so selected rows and
+   buttons invert to paper-on-ink. Shares every dark-ground surface override
+   with `.theme-dark` through `:is()` below. */
 .theme-ink {
   --color-bg-primary: #0b0b0b;
   --color-bg-secondary: #171717;
@@ -440,12 +443,12 @@
   --color-text-secondary: #d4d4d4;
   --color-text-muted: #a3a3a3;
   --color-border: #333333;
-  --color-accent: #e5534b;
-  --color-accent-hover: #ef6a60;
-  --color-accent-light: #2c1613;
-  --color-accent-text: #ef6a60;
-  --color-danger: #e5534b;
-  --color-success: #ffffff;
+  --color-accent: #ffffff;
+  --color-accent-hover: #e0e0e0;
+  --color-accent-light: #262626;
+  --color-accent-text: #ffffff;
+  --color-danger: #ffffff;
+  --color-success: #e6e6e6;
   --color-warning: #a3a3a3;
   --color-on-accent: #000000;
   --color-on-success: #000000;
@@ -596,8 +599,8 @@
   --code-token-hue: 100%;
 }
 
-/* Paper and ink carry the red accent through code as well: at 100% the syntax
-   tokens read black / grey / red instead of mixing the hue back into the ink. */
+/* Paper and ink carry the neutral ramp through code as well: at 100% the
+   syntax tokens read black / grey instead of mixing a hue back into the ink. */
 :root.theme-paper,
 :root.theme-ink {
   --code-token-hue: 100%;

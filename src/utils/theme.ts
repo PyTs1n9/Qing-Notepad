@@ -1,9 +1,9 @@
-import type { ThemeType, CustomColors } from "@/stores/settingsStore";
+import { normalizeTheme, type ThemeType, type CustomColors } from "@/stores/settingsStore";
 
 const THEME_CLASSES = [
   "theme-dark",
   "theme-blue",
-  "theme-yellow",
+  "theme-floral",
   "theme-green",
   "theme-paper",
   "theme-ink",
@@ -163,11 +163,14 @@ export function resolvedBackgroundHex(): string | null {
 
 export function applyTheme(theme: ThemeType, customColors: CustomColors | null): void {
   const root = document.documentElement;
+  // Normalise here as well as in the store: detached windows read the raw
+  // settings file and hand the stored value straight to this function.
+  const activeTheme = normalizeTheme(theme);
 
   // Remove all theme classes first
   root.classList.remove(...THEME_CLASSES);
 
-  if (theme === "custom" && customColors) {
+  if (activeTheme === "custom" && customColors) {
     root.classList.add("theme-custom");
     // The gutter has to stay one step away from the panel colors, otherwise the
     // translucent cards stop reading as lifted off the shell.
@@ -219,8 +222,8 @@ export function applyTheme(theme: ThemeType, customColors: CustomColors | null):
       root.style.removeProperty(prop);
     }
     // blue is the default (no class needed)
-    if (theme !== "blue") {
-      root.classList.add(`theme-${theme}`);
+    if (activeTheme !== "blue") {
+      root.classList.add(`theme-${activeTheme}`);
     }
   }
 }

@@ -1,6 +1,20 @@
 import { create } from "zustand";
 
-export type ThemeType = "dark" | "blue" | "yellow" | "green" | "paper" | "ink" | "custom";
+export type ThemeType = "dark" | "blue" | "floral" | "green" | "paper" | "ink" | "custom";
+
+const THEME_VALUES: readonly ThemeType[] = ["dark", "blue", "floral", "green", "paper", "ink", "custom"];
+
+/**
+ * The old Moody Yellow slot was replaced by the Floral Notepaper theme, so a
+ * settings file that still says "yellow" has to land on "floral" instead of
+ * falling through to the blue default.
+ */
+export function normalizeTheme(value: unknown): ThemeType {
+  if (value === "yellow") return "floral";
+  return typeof value === "string" && (THEME_VALUES as readonly string[]).includes(value)
+    ? (value as ThemeType)
+    : "blue";
+}
 export type LangType = "zh" | "en";
 export type AutoSaveInterval = 0 | 10000 | 30000 | 60000;
 
@@ -166,10 +180,10 @@ export function normalizeExpandedFolderIds(value: unknown): string[] | null {
 export const THEME_COLORS: Record<Exclude<ThemeType, "custom">, CustomColors> = {
   dark: { bgPrimary: "#1a1b1e", bgSecondary: "#25262b", bgSidebar: "#1e1f23", textPrimary: "#e9ecef", accent: "#5c7cfa" },
   blue: { bgPrimary: "#f0f4f8", bgSecondary: "#e2e8f0", bgSidebar: "#dbe4ef", textPrimary: "#1e293b", accent: "#2563eb" },
-  yellow: { bgPrimary: "#faf6ec", bgSecondary: "#f2ecdc", bgSidebar: "#ebe5d2", textPrimary: "#4a4030", accent: "#c4a24a" },
+  floral: { bgPrimary: "#f6f3ec", bgSecondary: "#f0ebe0", bgSidebar: "#ede7da", textPrimary: "#1a1a18", accent: "#2d5a3d" },
   green: { bgPrimary: "#f4faf6", bgSecondary: "#e8f2ec", bgSidebar: "#deeadf", textPrimary: "#2a4a38", accent: "#4aaa6a" },
-  paper: { bgPrimary: "#ffffff", bgSecondary: "#f2f2f2", bgSidebar: "#e8e8e8", textPrimary: "#000000", accent: "#b3261e" },
-  ink: { bgPrimary: "#0b0b0b", bgSecondary: "#171717", bgSidebar: "#111111", textPrimary: "#ffffff", accent: "#e5534b" },
+  paper: { bgPrimary: "#ffffff", bgSecondary: "#f2f2f2", bgSidebar: "#e8e8e8", textPrimary: "#000000", accent: "#000000" },
+  ink: { bgPrimary: "#0b0b0b", bgSecondary: "#171717", bgSidebar: "#111111", textPrimary: "#ffffff", accent: "#ffffff" },
 };
 
 interface SettingsState {
@@ -358,7 +372,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
 
   loadSettings: (settings) =>
     set({
-      theme: settings.theme || "blue",
+      theme: normalizeTheme(settings.theme),
       lang: settings.lang || "zh",
       customColors: settings.customColors || null,
       customBackground: settings.customBackground || null,
