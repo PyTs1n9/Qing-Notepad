@@ -1,7 +1,21 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-28T08:11:37Z",
+  "generatedAt": "2026-12-28T09:26:47.605Z",
   "items": [
+    {
+      "tag": "v0.9.13",
+      "version": "0.9.13",
+      "date": "2026-12-28",
+      "title": {
+        "zh": "v0.9.13：Mermaid 图表离线渲染，修复引用式与裸网址链接跳转",
+        "en": "v0.9.13: offline Mermaid diagrams, reference-style and bare URL links fixed"
+      },
+      "body": {
+        "zh": "这一版有两组改动：Markdown 里的 Mermaid 代码块可以直接渲染成图表；引用式链接、裸网址等链接形式的点击跳转一并修好。\r\n\r\n**新增｜Mermaid 图表离线渲染**\r\n\r\n- 在 `mermaid` 围栏代码块里写流程图、时序图等，光标离开块时直接显示图表；光标进入块内或点「源码」按钮可回到原始代码编辑。笔记正文只保存 Markdown，不写入生成的 SVG。\r\n- 实时渲染、纯预览编辑、只读预览（磁贴窗 / 关联目录）与便签窗都支持；源码模式保持原始围栏代码。\r\n- 引擎随应用本地打包、按需加载，不访问 CDN 或在线渲染服务；渲染结果经 SVG 安全清洗，移除脚本、事件属性与外部资源引用，不放宽应用安全策略。\r\n- 图表随深浅主题自动选配色；语法有误或空围栏不会拖垮编辑器，卡片内给出错误提示并保留源码；纯预览与只读视图下「源码 / 预览」按钮可在不改写文档的前提下切换查看。\r\n\r\n**修复｜Markdown 链接点不开**\r\n\r\n- 引用式链接（`[文本][ref]`、大小写不敏感的 `[文本][REF]`、折叠 `[文本][]`、快捷 `[文本]`）按 CommonMark 规则查找文档内的引用定义并跳转，未定义的引用仍不跳转。\r\n- 裸网址 `https://…` 与尖括号自动链接 `<https://…>` 补上可点击样式与解析，点在链接最左边缘也能命中。\r\n- 图片地址、引用定义行与危险协议（`javascript:` 等）仍不可跳转；`http / https / mailto / tel` 白名单与 `Ctrl+左键`（macOS `Cmd+左键`）交互不变。\r\n\r\n**说明**\r\n\r\n- Mermaid 渲染目前覆盖编辑器与只读预览，不含云文档、AI 对话以及 DOCX / PDF / HTML 导出。\r\n- 安装包下载完成后只保存在内存里，重启前退出应用需要重新下载；安装包做签名校验，签名对不上直接拒绝安装。",
+        "en": "This release brings two groups of changes: Mermaid code blocks in Markdown now render as diagrams, and clicking reference-style links, bare URLs and other link forms is fixed.\n\n**New | Offline Mermaid diagrams**\n\n- Write flowcharts, sequence diagrams and more inside a `mermaid` fenced code block; when the caret leaves the block the diagram renders directly, and moving the caret back in or clicking \"Source\" returns to the editable code. Notes keep Markdown only - the generated SVG is never written back into the document.\n- Supported in live preview, pure preview editing, read-only views (tile windows / linked folders) and sticky notes; source mode keeps the raw fenced code.\n- The engine ships with the app and loads on demand, with no CDN or online rendering service. The SVG output is scrubbed to remove scripts, event handlers and external resource references, and the app's security policy is left untouched.\n- Diagrams pick light or dark colours to match the current theme. Empty or invalid fences never break the editor: the card shows a short error and keeps the source, and in pure preview / read-only views the \"Source / Preview\" button switches views without changing the document.\n\n**Fixed | Markdown links that would not open**\n\n- Reference-style links (`[text][ref]`, case-insensitive `[text][REF]`, collapsed `[text][]`, shortcut `[text]`) now look up their definitions per CommonMark and open; undefined references still do nothing.\n- Bare URLs `https://...` and angle-bracket autolinks `<https://...>` gain clickable styling and resolution, including clicks on the exact left edge of the link.\n- Image destinations, reference definition lines and dangerous schemes (`javascript:` etc.) stay inert; the `http / https / mailto / tel` allowlist and `Ctrl+click` (`Cmd+click` on macOS) interaction are unchanged.\n\n**Notes**\n\n- Mermaid rendering covers the editor and read-only previews; cloud documents, AI chat and DOCX / PDF / HTML export are not included.\n- The installer stays in memory only; quitting before restarting means downloading again. The installer signature is verified; a mismatch aborts the install."
+      },
+      "url": "https://github.com/PyTs1n9/Qing-Notepad/releases/tag/v0.9.13"
+    },
     {
       "tag": "v0.9.12",
       "version": "0.9.12",
